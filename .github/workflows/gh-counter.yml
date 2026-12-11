@@ -13,6 +13,10 @@ permissions:
   contents: write
   pull-requests: write
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   gh-counter:
     uses: kitsuyui/gh-actions-workflows/.github/workflows/gh-counter.yml@3717c78af3a5e594b7a81b063276e15fac7e08fc
