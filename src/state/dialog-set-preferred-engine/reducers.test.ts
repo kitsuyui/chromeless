@@ -28,17 +28,17 @@ describe('dialog-set-preferred-engine reducers', () => {
     let state = reducer(undefined, {
       type: DIALOG_SET_PREFERRED_ENGINE_FORM_UPDATE,
       changes: {
-        engine: 'edge',
+        engine: 'chromium',
       },
     });
 
-    expect(state.form.engine).toBe('edge');
+    expect(state.form.engine).toBe('chromium');
 
     state = reducer(state, { type: DIALOG_SET_PREFERRED_ENGINE_CLOSE });
 
     expect(state).toEqual({
       form: {
-        engine: 'firefox',
+        engine: 'chrome',
       },
       open: false,
     });

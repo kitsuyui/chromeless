@@ -21,7 +21,7 @@ const open = (state = false, action) => {
 };
 
 const formInitialState = {
-  engine: 'firefox',
+  engine: 'chrome',
 };
 const form = (state = formInitialState, action) => {
   switch (action.type) {

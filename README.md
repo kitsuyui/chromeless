@@ -14,27 +14,64 @@
 This project is a maintained fork of [webcatalog/chromeless](https://github.com/webcatalog/chromeless), which is no longer actively developed upstream.
 
 ## Introduction
-**Chromeless** is a free macOS app which lets you create Chromium-based or Firefox-based apps (also known as site-specific browsers) from any websites.
+**Chromeless** turns websites into macOS apps. Install **Google Chrome** (stable) or
+**Chromium** in `/Applications` or `~/Applications`. Each app has its own profile, separate
+from your everyday browser and your other Chromeless apps.
 
-### How It Works
-Chromeless is a free and open-source app for macOS that lets you create a site-specific browser (also known as Chromium-based app, chromeless app, etc) out of any website or web application, effectively turning your favorite web apps into self-contained, distraction-free desktop apps, all powered by your daily web browsers.
+Choose **Standard** for a site in its own window or **Tabbed** to keep the address bar and
+tabs. A **Browser Instance** always uses tabs and can start without a specific website.
 
-Supported Browser Engines:
-- Google Chrome
-- Microsoft Edge
-- Brave
-- Opera
-- Vivaldi
-- Chromium
-- Cốc Cốc
-- Yandex Browser
-- Mozilla Firefox (experimental, tabbed mode only)
+### Minimal browser UI
 
-Firefox support is currently limited to the experimental tabbed browser-instance path. Standard
-site-specific app mode is not offered for Firefox in the current build.
+Leave **Minimal browser UI** on when choosing a browser to reduce distractions. Chromeless
+asks the browser to skip first-run and default-browser prompts, suppress What's New, and
+disable the [Lens overlay](https://github.com/chromium/chromium/blob/main/components/lens/lens_features.cc).
+It also hides the [Lens and AI Mode shortcuts](https://github.com/chromium/chromium/blob/main/components/omnibox/browser/omnibox_pref_names.h)
+in the address bar of the app's default profile. Browser versions and policies can affect
+which settings take effect. Websites can still show their own Lens or AI features.
 
-### Browser Instances
-Chromeless also lets you create traditional browser instances (also known as tabbed-style apps) that behave just like normal browsers but with their own cookies and storage.
+To change this later, quit the generated app, then choose **More Options → Edit** in
+Chromeless, toggle **Minimal browser UI**, and click **Save**. Turning it off removes the
+extra launch flags and restores the previous shortcut settings. Session restore and
+Playwright sharing have separate controls.
+
+- For an older Chrome or Chromium app, **Update** applies the new launcher with minimal UI
+  enabled by default. You can turn it off in **Edit** before updating.
+- Apps created with other browsers can still be opened, cloned, or uninstalled. **Clone**
+  creates a separate app with a fresh profile. Choose Chrome or Chromium and sign in again.
+  Chromeless skips these older browsers during updates.
+
+### Keep accounts separate and hand off a task to an AI agent
+
+You can stay signed in to several accounts on the same site by creating a separate Chromeless
+app for each one. Each app has its own browser profile, cookies, and site data. For example,
+you can ask an AI agent to summarize open pull requests using just your work GitHub account.
+
+```mermaid
+flowchart TB
+    accTitle: Hand off the work account to an AI agent
+    accDescr: You sign in to three GitHub accounts in separate Chromeless apps. Only the work app shares its signed-in session with the agent through Playwright.
+    You["You sign in to each<br/>Chromeless app"]
+    Personal["GitHub · Personal<br/>Profile A · Not shared"]
+    Work["GitHub · Work<br/>Profile B · Shared"]
+    Test["GitHub · Test<br/>Profile C · Not shared"]
+    You --> Personal
+    You --> Work
+    You --> Test
+    Work <-->|"You share this session<br/>via Playwright"| Agent["AI agent<br/>Summarizes open PRs"]
+    classDef selected fill:#dcfce7,stroke:#15803d,stroke-width:2px,color:#14532d
+    class Work selected
+```
+
+In Chromeless, choose **Open for Playwright & Copy URL** for the work app. Sign in and
+complete any two-factor authentication yourself. When you're ready, connect the agent's
+Playwright client using the work app's URL. You can follow along in the same window and
+choose **Stop Sharing** to disconnect the agent.
+
+Treat the URL like a password. See [Playwright handoff](docs/cdp.md) for setup, optional
+session restore across restarts, and the limits of profile separation.
+
+### Screenshots
 
 ![Chromeless for Mac](build-resources/demos/screenshot-chromeless-app.png)
 ![Chromeless for Mac - App Mode](build-resources/demos/screenshot-chromeless-youtube.png)

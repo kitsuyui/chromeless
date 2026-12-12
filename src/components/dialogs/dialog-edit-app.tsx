@@ -24,7 +24,9 @@ import {
   updateFormOpts,
 } from '../../state/dialog-edit-app/actions';
 import EnhancedDialogTitle from '../shared/enhanced-dialog-title';
+import { AppAutomation } from './app-automation';
 import { getAppIconPath, selectLocalImage } from './app-icon';
+import { MinimalBrowserOption } from './minimal-browser-option';
 
 const styles = (theme) => ({
   grid: {
@@ -66,6 +68,7 @@ const DialogEditApp = (props) => {
   const {
     classes,
     downloadingIcon,
+    engine,
     icon,
     id,
     internetIcon,
@@ -74,6 +77,8 @@ const DialogEditApp = (props) => {
     onGetIconFromInternet,
     onSave,
     onUpdateForm,
+    onUpdateFormOpts,
+    opts,
     open,
     savable,
     url,
@@ -166,6 +171,12 @@ const DialogEditApp = (props) => {
             </Grid>
           )}
         </Grid>
+        <MinimalBrowserOption
+          editing
+          checked={opts?.minimal !== false}
+          onChange={(minimal) => onUpdateFormOpts({ minimal })}
+        />
+        <AppAutomation active={open} engine={engine} id={id} name={name} />
       </DialogContent>
       <DialogActions className={classes.dialogActions}>
         <div className={classes.dialogActionsLeft}>
@@ -197,6 +208,7 @@ const DialogEditApp = (props) => {
 };
 
 DialogEditApp.defaultProps = {
+  engine: null,
   icon: null,
   id: '',
   internetIcon: null,
@@ -210,6 +222,7 @@ DialogEditApp.defaultProps = {
 DialogEditApp.propTypes = {
   classes: PropTypes.object.isRequired,
   downloadingIcon: PropTypes.bool.isRequired,
+  engine: PropTypes.string,
   icon: PropTypes.string,
   id: PropTypes.string,
   internetIcon: PropTypes.string,
@@ -219,6 +232,8 @@ DialogEditApp.propTypes = {
   onOpenDialogCreateCustomApp: PropTypes.func.isRequired,
   onSave: PropTypes.func.isRequired,
   onUpdateForm: PropTypes.func.isRequired,
+  onUpdateFormOpts: PropTypes.func.isRequired,
+  opts: PropTypes.object,
   open: PropTypes.bool.isRequired,
   savable: PropTypes.bool,
   url: PropTypes.string,
@@ -231,16 +246,18 @@ const mapStateToProps = (state) => {
     downloadingIcon,
     open,
     savable,
-    form: { icon, id, internetIcon, name, nameError, url, urlDisabled, urlError },
+    form: { engine, icon, id, internetIcon, name, nameError, opts, url, urlDisabled, urlError },
   } = state.dialogEditApp;
 
   return {
     downloadingIcon,
+    engine,
     icon,
     id,
     internetIcon,
     name,
     nameError,
+    opts,
     open,
     savable,
     url,

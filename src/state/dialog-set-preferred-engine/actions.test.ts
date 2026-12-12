@@ -66,13 +66,13 @@ describe('dialog-set-preferred-engine actions', () => {
       () => ({
         dialogSetPreferredEngine: {
           form: {
-            engine: 'edge',
+            engine: 'chromium',
           },
         },
       }),
     );
 
-    expect(requestSetPreference).toHaveBeenCalledWith('preferredEngine', 'edge');
+    expect(requestSetPreference).toHaveBeenCalledWith('preferredEngine', 'chromium');
     expect(dispatched).toEqual([
       {
         type: DIALOG_SET_PREFERRED_ENGINE_CLOSE,

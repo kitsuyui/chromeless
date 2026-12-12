@@ -82,11 +82,11 @@ export const createInstallAppAsync = ({
   };
 
   const assertEngineInstalled = (engine: string) => {
-    if (getEngineAppPath(engine, app.getPath('home'))) return;
-
     const engineInfo = getEngineInfo(engine);
-    const engineName = engineInfo ? engineInfo.name : 'Browser';
-    throw new Error(`${engineName} is not installed.`);
+    if (!engineInfo) throw new Error('Choose Google Chrome or Chromium to create an app.');
+    if (!getEngineAppPath(engine, app.getPath('home'))) {
+      throw new Error(`${engineInfo.name} is not installed.`);
+    }
   };
 
   const getHelperPath = (url: string | null) => {
@@ -94,11 +94,8 @@ export const createInstallAppAsync = ({
     // opening new windows in browser instances. See upstream issue #88 for context.
     const helperDirName = url != null ? 'chromeless-helper' : 'chromeless-helper-browser-instances';
 
-    if (process.env.NODE_ENV === 'production') {
-      return path.resolve(__dirname, helperDirName).replace('app.asar', 'app.asar.unpacked');
-    }
-
-    return path.resolve(__dirname, '..', '..', '..', '..', 'public', helperDirName);
+    // Both development and packaged builds include the helpers beside the installer.
+    return path.resolve(__dirname, helperDirName).replace('app.asar', 'app.asar.unpacked');
   };
 
   const buildForkParams = ({
@@ -286,7 +283,7 @@ export const createInstallAppAsync = ({
     _opts: Record<string, unknown> = {},
     signal?: AbortSignal,
   ) => {
-    const opts = { ..._opts };
+    const opts = { ..._opts, minimal: _opts?.minimal !== false };
     const { installationPath, requireAdmin } = getPreferences();
     const cacheRoot = envPaths('chromeless', { suffix: '' }).cache;
     let version = '0.0.0';

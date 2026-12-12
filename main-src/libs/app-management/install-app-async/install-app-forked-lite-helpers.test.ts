@@ -38,42 +38,19 @@ describe('install app forked lite helpers', () => {
     });
   });
 
-  it('builds the Firefox exec script for site-specific mode', () => {
-    const script = getExecFileContent({
-      appFolderName: 'Mail.app',
-      browserId: 'firefox',
-      engineExecFile: 'firefox',
-      engineUserDataDir: 'Firefox',
-      firefoxProfileId: 'chromeless-mail',
-      id: 'mail',
-      url: 'https://mail.example',
-      useTabs: false,
-    });
-
-    expect(script).toContain(
-      "open -n \"$PWD\"/'Mail.app' --args --ssb='https://mail.example' -P 'chromeless-mail'",
-    );
-    expect(script).toContain(
-      'cp "$PWD"/icon.icns "$PWD"/\'Mail.app\'/Contents/Resources/firefox.icns',
-    );
-  });
-
   it('builds the Chromium exec script for tabbed mode', () => {
     const script = getExecFileContent({
       appFolderName: 'Mail.app',
-      browserId: 'chrome',
       engineExecFile: 'Google Chrome',
       engineUserDataDir: 'Google/Chrome',
-      firefoxProfileId: 'ignored',
+      minimal: true,
       id: 'mail',
       url: 'https://mail.example',
       useTabs: true,
     });
 
-    expect(script).toContain("Tabs='https://mail.example'");
-    expect(script).toContain(
-      "pgrepResult=$(pgrep -f \"$PWD\"/'Mail.app'/Contents/MacOS/'Google Chrome')",
-    );
+    expect(script).toContain("set -- 'https://mail.example'");
+    expect(script).toContain("pgrep -f \"$PWD\"/'Mail.app'/Contents/MacOS/'Google Chrome'");
     expect(script).toContain(
       `--user-data-dir="$HOME"/Library/Application\\ Support/Chromeless/ChromiumProfiles/'mail'`,
     );
@@ -82,17 +59,15 @@ describe('install app forked lite helpers', () => {
   it('builds the Chromium exec script for app mode', () => {
     const script = getExecFileContent({
       appFolderName: 'Mail.app',
-      browserId: 'chrome',
       engineExecFile: 'Google Chrome',
       engineUserDataDir: 'Google/Chrome',
-      firefoxProfileId: 'ignored',
+      minimal: true,
       id: 'mail',
       url: 'https://mail.example',
       useTabs: false,
     });
 
     expect(script).toContain("--app='https://mail.example'");
-    expect(script).toContain('[ $numProc -ge 2 -a $# -eq 0 ]');
-    expect(script).not.toContain('Tabs=');
+    expect(script).not.toContain('restore_on_startup');
   });
 });

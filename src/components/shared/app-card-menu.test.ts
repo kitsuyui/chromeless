@@ -37,6 +37,21 @@ const createInput = (overrides = {}) => ({
 });
 
 describe('createAppCardMenuTemplate', () => {
+  it('keeps Clone available for legacy apps without offering to rebuild them', () => {
+    const input = createInput({ engine: 'firefox/tabs' });
+    const template = createAppCardMenuTemplate(input, createDependencies());
+    const labels = template.map((item) => item.label);
+    expect(labels).not.toContain('Edit');
+    expect(labels).not.toContain('Reinstall (Repair)');
+    template.find((item) => item.label === 'Clone')?.click?.();
+    expect(input.onOpenDialogCreateCustomApp).toHaveBeenCalledWith({
+      name: 'Mail 2',
+      url: input.url,
+      urlDisabled: false,
+      icon: input.icon,
+    });
+  });
+
   it('creates installed-app menu actions without touching Electron APIs directly', async () => {
     const dependencies = createDependencies();
     const input = createInput();

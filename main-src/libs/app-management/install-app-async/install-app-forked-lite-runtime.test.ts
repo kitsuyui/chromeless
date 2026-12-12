@@ -21,24 +21,20 @@ describe('install app forked lite runtime', () => {
     expect(resolveRequireAdmin('/Applications/Custom Apps', 'true')).toBe('true');
   });
 
-  it('builds Firefox runtime settings for site-specific apps', () => {
+  it('builds Chrome runtime settings for site-specific apps', () => {
     expect(
       buildInstallRuntime({
-        engine: 'firefox',
+        engine: 'chrome',
         homePath: '/Users/example',
-        id: 'mail',
         installationPath: '~/Applications/Chromeless Apps',
-        name: 'Mail',
+        id: 'mail',
         requireAdmin: 'true',
         url: 'https://mail.example',
       }),
     ).toEqual({
       allAppsPath: '/Users/example/Applications/Chromeless Apps',
       appFolderName: 'mail.app',
-      browserId: 'firefox',
       finalPath: '/Users/example/Applications/Chromeless Apps/mail.app',
-      firefoxProfileId: 'chromeless-mail',
-      iconFileName: 'firefox.icns',
       requireAdmin: 'false',
       useTabs: false,
     });
@@ -49,19 +45,15 @@ describe('install app forked lite runtime', () => {
       buildInstallRuntime({
         engine: 'chrome/tabs',
         homePath: '/Users/example',
-        id: 'docs',
         installationPath: '/Applications/Custom Apps',
-        name: 'Docs',
+        id: 'docs',
         requireAdmin: 'true',
         url: null,
       }),
     ).toEqual({
       allAppsPath: '/Applications/Custom Apps',
       appFolderName: 'docs.app',
-      browserId: 'chrome',
       finalPath: '/Applications/Custom Apps/docs.app',
-      firefoxProfileId: 'chromeless-docs',
-      iconFileName: 'app.icns',
       requireAdmin: 'true',
       useTabs: true,
     });

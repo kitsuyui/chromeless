@@ -39,9 +39,7 @@ const createInstallHarness = ({
     })),
     fork,
     getEngineAppPath: vi.fn(() => engineAppPath),
-    getEngineInfo: vi.fn(() => ({
-      name: helperName,
-    })),
+    getEngineInfo: vi.fn(() => (helperName ? { name: helperName } : null)),
     getPreferences: vi.fn(() => ({
       installationPath: '~/Applications/Chromeless Apps',
       requireAdmin: false,
@@ -69,6 +67,14 @@ const waitForFork = async () => {
 };
 
 describe('installAppAsync', () => {
+  it('rejects retired engines before starting an install worker', async () => {
+    const { fork, installAppAsync } = createInstallHarness({ helperName: null });
+    await expect(installAppAsync('edge', 'mail', 'Mail', null, '/tmp/icon.png')).rejects.toThrow(
+      'Choose Google Chrome or Chromium',
+    );
+    expect(fork).not.toHaveBeenCalled();
+  });
+
   it('rejects when the selected engine is not installed', async () => {
     const { fork, installAppAsync, sendToAllWindows } = createInstallHarness({
       engineAppPath: null,
@@ -116,16 +122,22 @@ describe('installAppAsync', () => {
       icon: '/tmp/icon.png',
       id: 'mail',
       name: 'Mail',
-      opts: { category: 'Productivity' },
+      opts: { category: 'Productivity', minimal: true },
       url: 'https://mail.example',
       version: '2.14.0',
     });
 
     const forkArgs = fork.mock.calls[0];
+    const params = forkArgs[1];
+    expect(params[params.indexOf('--helperPath') + 1]).toBe(
+      forkArgs[0].replace('install-app-forked-lite.js', 'chromeless-helper'),
+    );
     expect(forkArgs?.[1]).toEqual(
       expect.arrayContaining([
         '--engine',
         'chrome',
+        '--opts',
+        JSON.stringify({ category: 'Productivity', minimal: true }),
         '--id',
         'mail',
         '--name',

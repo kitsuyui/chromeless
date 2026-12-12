@@ -2,6 +2,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 import path from 'node:path';
+import { isSupportedEngine } from '../../../src/constants/supported-engines';
 
 export const PREFERENCES_SCOPE = '2018';
 export const DEFAULT_ADMIN_INSTALLATION_PATH = '/Applications/Chromeless Apps';
@@ -30,10 +31,13 @@ export const createDefaultPreferences = ({
 export const mergePreferences = (
   defaultPreferences: PreferenceRecord,
   storedPreferences: PreferenceRecord | null | undefined,
-) => ({
-  ...defaultPreferences,
-  ...(storedPreferences ?? {}),
-});
+) => {
+  const preferences = { ...defaultPreferences, ...storedPreferences };
+  if ('preferredEngine' in preferences && !isSupportedEngine(preferences.preferredEngine)) {
+    preferences.preferredEngine = 'chrome';
+  }
+  return preferences;
+};
 
 export const shouldMigrateRootInstallLocation = (
   name: string,
@@ -85,6 +89,9 @@ export const applyPreferenceCacheUpdate = ({
   setThemeSource: (value: unknown) => void;
   value: unknown;
 }) => {
+  if (name === 'preferredEngine' && !isSupportedEngine(value)) {
+    return;
+  }
   persist(name, value);
   cachedPreferences[name] = value;
   notify(name, value);

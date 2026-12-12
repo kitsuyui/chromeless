@@ -1,7 +1,9 @@
 /* This Source Code Form is subject to the terms of the Mozilla Public
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
+
 import { INSTALLED, INSTALLING } from '../../constants/app-statuses';
+import { isSupportedEngine } from '../../constants/supported-engines';
 import type { getRelatedPathsAsync } from '../../invokers';
 import type {
   requestCancelInstallApp,
@@ -66,6 +68,7 @@ export const createAppCardMenuTemplate = (
     version,
   } = input;
 
+  const supported = isSupportedEngine(engine);
   const template: MenuItem[] = [
     {
       label: version ? 'Cancel Update' : 'Cancel Installation',
@@ -80,7 +83,7 @@ export const createAppCardMenuTemplate = (
     },
     {
       label: 'Edit',
-      visible: status === INSTALLED,
+      visible: status === INSTALLED && supported,
       click: () =>
         onOpenDialogEditApp({
           engine,
@@ -109,7 +112,7 @@ export const createAppCardMenuTemplate = (
     },
     {
       label: 'Reinstall (Repair)',
-      visible: status === INSTALLED && !isOutdated,
+      visible: status === INSTALLED && supported && !isOutdated,
       click: () => onUpdateApp(id),
     },
     {
@@ -128,7 +131,7 @@ export const createAppCardMenuTemplate = (
       visible: status === INSTALLED,
       click: async () => {
         const relatedPaths = await dependencies.getRelatedPathsAsync({ id, name, engine });
-        showItemInFolder(relatedPaths[1].path);
+        if (relatedPaths[1]) showItemInFolder(relatedPaths[1].path);
       },
     },
     {
@@ -143,7 +146,9 @@ export const createAppCardMenuTemplate = (
       visible: Boolean(engine && version),
     },
     {
-      label: `Powered by ${engineName} (script v${version})`,
+      label: supported
+        ? `Powered by ${engineName} (script v${version})`
+        : `Legacy app (${engine}) — clone to use Chrome or Chromium`,
       enabled: false,
       visible: Boolean(engine && version),
     },

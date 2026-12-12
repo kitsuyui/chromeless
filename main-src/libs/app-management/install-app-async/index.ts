@@ -1,10 +1,11 @@
 /* This Source Code Form is subject to the terms of the Mozilla Public
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
+import envPaths from 'env-paths';
+
 const path = require('path');
 const { fork } = require('child_process');
 const { app } = require('electron');
-const envPaths = require('env-paths');
 
 const { getPreferences } = require('../../preferences/index');
 const sendToAllWindows = require('../../ipc/send-to-all-windows');

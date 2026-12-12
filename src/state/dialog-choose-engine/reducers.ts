@@ -21,7 +21,7 @@ const open = (state = false, action) => {
 };
 
 const formInitialState = {
-  engine: 'firefox',
+  engine: 'chrome',
   icon: null,
   id: '',
   name: '',

@@ -49,7 +49,7 @@ type SyncChannel =
   | 'get-should-use-dark-colors'
   | 'get-system-preference'
   | 'get-system-preferences';
-type InvokeChannel = 'get-related-paths';
+type InvokeChannel = 'get-related-paths' | 'app-automation';
 
 type ListenerEntry = {
   listener: IpcListener;
@@ -125,7 +125,7 @@ const exposedIpcRenderer = {
     return true;
   },
   invoke: <T = unknown>(channel: InvokeChannel, ...args: unknown[]) => {
-    ensureAllowed(channel, new Set(['get-related-paths']));
+    ensureAllowed(channel, new Set(['get-related-paths', 'app-automation']));
     return ipcRenderer.invoke(channel, ...args) as Promise<T>;
   },
   on: (channel: AllowedChannel, listener: IpcListener) => {
