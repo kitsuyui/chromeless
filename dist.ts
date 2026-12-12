@@ -55,11 +55,13 @@ const createBuildOptions = (targets) => ({
     productName: 'Chromeless',
     publish: [{ provider: 'github', releaseType: 'release' }],
     asar: true,
+    extraResources: [{ from: 'scripts/chromeless-cdp.cjs', to: 'chromeless-cdp.cjs' }],
     asarUnpack: [
       '**/build/chromeless-helper/**/*',
       '**/build/chromeless-helper-browser-instances/**/*',
       'default-app-icons/**/*',
-      '**/build/**/*forked*',
+      // Forked Node workers run with Electron's ASAR support disabled.
+      'build/*.js',
     ],
     files: [
       'build/**/*',

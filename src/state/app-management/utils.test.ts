@@ -51,6 +51,14 @@ const createState = () => ({
 });
 
 describe('app-management utils', () => {
+  it('excludes legacy engines from updates and the update badge', () => {
+    const state = createState();
+    Object.assign(state.appManagement.apps.old, { engine: 'edge' });
+    expect(isOutdatedApp('old', state)).toBe(false);
+    expect(getOutdatedAppsAsList(state)).toEqual([]);
+    expect(getAppBadgeCount(state)).toBe(2);
+  });
+
   it('identifies installed and outdated apps', () => {
     const state = createState();
 

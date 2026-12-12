@@ -5,9 +5,12 @@ import execAsync from '../../exec-async';
 import downloadAsync from '../../network/download-async';
 import parseArgs from '../../parse-args';
 import { quoteShellArg } from '../../shell-quote';
+import { initializeChromiumLocalState } from './chromium-local-state';
 import { createTmpPathCleaner, parseInstallOpts } from './install-app-forked-lite-bootstrap';
 import { getExecFileContent, obj2Strings, strings2Obj } from './install-app-forked-lite-helpers';
 import { buildInstallRuntime } from './install-app-forked-lite-runtime';
+import { configureMinimalBrowser } from './minimal-browser-profile';
+import { renderAppIcon } from './render-icon-variants';
 
 const fsExtra = require('fs-extra');
 
@@ -32,8 +35,6 @@ process.on('uncaughtException', (e) => {
   });
 });
 
-const icongen = require('icon-gen');
-const Jimp = process.env.NODE_ENV === 'production' ? require('jimp').default : require('jimp');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -73,26 +74,18 @@ const {
   username,
 } = argv;
 const opts = parseInstallOpts(argv.opts);
+opts.minimal = opts.minimal !== false;
 const runtime = buildInstallRuntime({
   engine,
   homePath,
-  id,
   installationPath,
-  name,
+  id,
   requireAdmin: argv.requireAdmin,
   url,
 });
-const {
-  allAppsPath,
-  appFolderName,
-  browserId,
-  finalPath,
-  firefoxProfileId,
-  iconFileName,
-  requireAdmin,
-  useTabs,
-} = runtime;
+const { allAppsPath, appFolderName, finalPath, requireAdmin, useTabs } = runtime;
 
+const iconFileName = 'app.icns';
 const isUrl = (value) => URL.canParse(value);
 
 const sudoAsync = (prompt) =>
@@ -109,11 +102,11 @@ const sudoAsync = (prompt) =>
     });
   });
 
-const getAppFolderName = () => `${name}.app`;
+const browserBundleName = `${name}.app`;
 
 const tmpPath = providedTmpPath ?? fs.mkdtempSync(path.join(os.tmpdir(), 'chromeless-'));
 tmpPathCleaner.setTmpPath(tmpPath);
-const appFolderPath = path.join(tmpPath, getAppFolderName());
+const appFolderPath = path.join(tmpPath, appFolderName);
 // Mock Electron for backward compatibility
 const contentsPath = path.join(appFolderPath, 'Contents');
 const resourcesPath = path.join(contentsPath, 'Resources');
@@ -163,6 +156,10 @@ const engineInfo = getEngineInfo(engine);
 
 Promise.resolve()
   .then(() => {
+    if (!id || !/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(id)) {
+      throw new Error('Invalid application ID.');
+    }
+    if (!name || path.basename(name) !== name) throw new Error('Invalid application name.');
     if (!engineInfo) {
       return Promise.reject(new Error('Engine is not supported.'));
     }
@@ -182,28 +179,7 @@ Promise.resolve()
 
     return fsExtra.copy(icon, iconPngPath);
   })
-  .then(() => Jimp.read(iconPngPath))
-  .then((img) => {
-    const sizes = [16, 32, 64, 128, 256, 512, 1024];
-
-    const p = sizes.map((size) =>
-      img
-        .clone()
-        .resize(size, size)
-        .quality(100)
-        .writeAsync(path.join(buildResourcesPath, `${size}.png`)),
-    );
-
-    return Promise.all(p).then(() =>
-      icongen(buildResourcesPath, buildResourcesPath, {
-        report: true,
-        icns: {
-          name: 'e',
-          sizes,
-        },
-      }),
-    );
-  })
+  .then(() => renderAppIcon(iconPngPath, iconIcnsPath))
   .then(() => {
     process.send({
       progress: {
@@ -223,14 +199,13 @@ Promise.resolve()
           .outputFile(
             execFilePath,
             getExecFileContent({
-              appFolderName,
-              browserId,
+              appFolderName: browserBundleName,
               engineExecFile: engineInfo.execFile,
               engineUserDataDir: engineInfo.userDataDir,
-              firefoxProfileId,
               id,
               url,
               useTabs,
+              minimal: opts.minimal,
             }),
           )
           .then(() => fsExtra.chmod(execFilePath, '755'));
@@ -255,91 +230,10 @@ Promise.resolve()
         return fsExtra.outputFile(infoPlistPath, infoPlistContent);
       })
       .then(() => {
-        // init profile
-        // hard code instead of relying on Electron app.getPath('userData')
-        // as it is also hard coded in the exec bash script
-        if (browserId !== 'firefox') {
-          const profilePath = path.join(
-            homePath,
-            'Library',
-            'Application Support',
-            'Chromeless',
-            'ChromiumProfiles',
-            id,
-          );
-
-          // move data from v1
-          const legacyProfilePath = path.join(homePath, '.chromeless', 'chromium-data', id);
-          if (fsExtra.existsSync(legacyProfilePath)) {
-            fsExtra.moveSync(legacyProfilePath, profilePath, { overwrite: true });
-          }
-
-          // (redundant as ensureFileSync would ensureDir too
-          fsExtra.ensureDirSync(profilePath);
-
-          // add empty "First Run" file so default browser prompt doesn't show up
-          fsExtra.ensureFileSync(path.join(profilePath, 'First Run'));
-
-          // this file is needed
-          // if not, Chromium will crash on first launch
-          // details: https://github.com/webcatalog/chromeless/issues/4#issuecomment-805901787
-          // Write to a temp file then rename to avoid partial-write corruption
-          // if the process is killed mid-write.
-          const localStatePath = path.join(profilePath, 'Local State');
-          const localStateTmpPath = `${localStatePath}.tmp`;
-          fsExtra.writeFileSync(localStateTmpPath, '{"profile":{"info_cache":{}}}');
-          fsExtra.moveSync(localStateTmpPath, localStatePath, { overwrite: true });
-        }
-      })
-      .then(() => {
         const browserPath = getEngineAppPath(engine, homePath);
 
-        // for Firefox
-        // duplicate the whole app
-        if (browserId === 'firefox') {
-          const clonedBrowserPath = path.join(resourcesPath, `${name}.app`);
-          return (
-            fsExtra
-              .copy(browserPath, clonedBrowserPath)
-              // create Firefox profile for the app
-              .then(() => {
-                // https://developer.mozilla.org/en-US/docs/Mozilla/Command_Line_Options
-                const execPath = path.join(browserPath, 'Contents', 'MacOS', 'firefox');
-                return execAsync(
-                  `${quoteShellArg(execPath)} -CreateProfile ${quoteShellArg(firefoxProfileId)}`,
-                );
-              })
-              // enable flag for ssb (site-specific-browser) (Firefox experimental feature)
-              .then(() => {
-                const profilesPath = path.join(
-                  homePath,
-                  'Library',
-                  'Application Support',
-                  'Firefox',
-                  'Profiles',
-                );
-                const profileFullId = fsExtra
-                  .readdirSync(profilesPath)
-                  .find((itemName) => itemName.endsWith(firefoxProfileId));
-                if (profileFullId === undefined) {
-                  throw new Error(
-                    `Firefox profile directory not found for profile ID: ${firefoxProfileId}`,
-                  );
-                }
-                const profilePath = path.join(profilesPath, profileFullId);
-                // https://developer.mozilla.org/en-US/docs/Mozilla/Preferences/A_brief_guide_to_Mozilla_preferences
-                // http://kb.mozillazine.org/User.js_file
-                const userJsPath = path.join(profilePath, 'user.js');
-                const userJsTmpPath = `${userJsPath}.tmp`;
-                return fsExtra
-                  .writeFile(userJsTmpPath, 'user_pref("browser.ssb.enabled", true);')
-                  .then(() => fsExtra.move(userJsTmpPath, userJsPath, { overwrite: true }));
-              })
-          );
-        }
-
         // init cloned Chromium app
-        const clonedBrowserPath = path.join(resourcesPath, `${name}.app`);
+        const clonedBrowserPath = path.join(resourcesPath, browserBundleName);
         const clonedBrowserContentsPath = path.join(clonedBrowserPath, 'Contents');
         const browserContentsPath = path.join(browserPath, 'Contents');
 
@@ -434,6 +328,25 @@ Promise.resolve()
       opts,
     });
     return fsExtra.writeFileSync(appJsonPath, appJson);
+  })
+  .then(() => {
+    const profilePath = path.join(
+      homePath,
+      'Library',
+      'Application Support',
+      'Chromeless',
+      'ChromiumProfiles',
+      id,
+    );
+    const legacyProfilePath = path.join(homePath, '.chromeless', 'chromium-data', id);
+    if (!fsExtra.existsSync(profilePath) && fsExtra.existsSync(legacyProfilePath)) {
+      fsExtra.moveSync(legacyProfilePath, profilePath);
+    }
+
+    fsExtra.ensureDirSync(profilePath);
+    configureMinimalBrowser(profilePath, opts.minimal);
+    fsExtra.ensureFileSync(path.join(profilePath, 'First Run'));
+    initializeChromiumLocalState(path.join(profilePath, 'Local State'));
   })
   .then(async () => {
     if (requireAdmin === 'true') {

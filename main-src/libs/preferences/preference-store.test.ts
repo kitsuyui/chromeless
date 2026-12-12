@@ -28,6 +28,27 @@ describe('preference store contracts', () => {
     });
   });
 
+  it('falls back to Chrome for retired engines and preserves valid tabbed preferences', () => {
+    const existing = { preferredEngine: 'edge/tabs', themeSource: 'dark' };
+    const merged = mergePreferences({}, existing);
+    expect(merged).toEqual({ preferredEngine: 'chrome', themeSource: 'dark' });
+    expect(existing.preferredEngine).toBe('edge/tabs');
+    expect(mergePreferences({}, { preferredEngine: 'chromium/tabs' }).preferredEngine).toBe(
+      'chromium/tabs',
+    );
+    const persist = vi.fn();
+    applyPreferenceCacheUpdate({
+      cachedPreferences: merged,
+      name: 'preferredEngine',
+      value: 'firefox',
+      notify: vi.fn(),
+      persist,
+      setThemeSource: vi.fn(),
+    });
+    expect(persist).not.toHaveBeenCalled();
+    expect(merged.preferredEngine).toBe('chrome');
+  });
+
   it('merges stored preferences over defaults', () => {
     expect(
       mergePreferences(

@@ -30,30 +30,15 @@ const CustomHelpIcon = withStyles((theme) => ({
   },
 }))(HelpIcon);
 
-const getDesc = (engineCode, browserName) => {
-  const standardDesc = `This option creates bare-bone ${browserName}-based app${engineCode !== 'firefox' ? ' with WebExtension support' : ''}.`;
-  const tabbedDesc = `This option creates ${browserName}-based app with traditional browser user interface, tab and WebExtension support.`;
-  if (engineCode === 'opera' || engineCode.startsWith('firefox')) {
-    return tabbedDesc;
-  }
-
-  return (
-    <>
-      <strong>Standard: </strong>
-      {standardDesc}
-      <br />
-      <br />
-      <strong>Tabbed: </strong>
-      {tabbedDesc}
-    </>
-  );
-};
+const getDesc = (browserName: string) => (
+  <>
+    <strong>Standard</strong> opens the site in its own window without a tab bar.
+    <br />
+    <strong>Tabbed</strong> keeps the {browserName} toolbar and tabs.
+  </>
+);
 
 const styles = (theme) => ({
-  disabledListItem: {
-    opacity: '0.2',
-    cursor: 'not-allowed',
-  },
   toggleButton: {
     padding: theme.spacing(0.5),
   },
@@ -70,103 +55,87 @@ const styles = (theme) => ({
 });
 
 const EngineList = ({ classes, engine, isMultisite, onEngineSelected }) => {
-  const renderItem = ({
-    engineVal,
-    engineName,
-    iconPath,
-    disableStandardMode,
-    disableTabbedMode,
-    defaultMode,
-    downloadUrl,
-  }) => (
-    <ListItem
-      dense
-      button
-      onClick={() => {
-        if (engine.startsWith(engineVal)) return;
-        onEngineSelected(
-          disableStandardMode || defaultMode === 'tabbed' ? `${engineVal}/tabs` : engineVal,
-        );
-      }}
-      selected={engine.startsWith(engineVal)}
-    >
-      <ListItemAvatar className={classes.smallListItemAvatar}>
-        <Avatar alt={engineName} src={iconPath} className={classes.smallAvatar} />
-      </ListItemAvatar>
-      <ListItemText
-        primary={
-          <Grid container direction="row" alignItems="center" spacing={1}>
-            <Grid item>
-              <Typography variant="body2" noWrap>
-                {engineName}
-              </Typography>
+  const renderItem = ({ engineVal, engineName, iconPath, downloadUrl }) => {
+    const selected = engine.split('/')[0] === engineVal;
+    return (
+      <ListItem
+        key={engineVal}
+        dense
+        button
+        onClick={() => {
+          if (!selected) onEngineSelected(engineVal);
+        }}
+        selected={selected}
+      >
+        <ListItemAvatar className={classes.smallListItemAvatar}>
+          <Avatar alt={engineName} src={iconPath} className={classes.smallAvatar} />
+        </ListItemAvatar>
+        <ListItemText
+          primary={
+            <Grid container direction="row" alignItems="center" spacing={1}>
+              <Grid item>
+                <Typography variant="body2" noWrap>
+                  {engineName}
+                </Typography>
+              </Grid>
+              <Grid item>
+                <HelpTooltip
+                  title={
+                    <Typography variant="body2" color="textPrimary">
+                      {isMultisite
+                        ? `Browser instances use ${engineName} with tabs.`
+                        : getDesc(engineName)}
+                    </Typography>
+                  }
+                >
+                  <CustomHelpIcon fontSize="small" color="disabled" />
+                </HelpTooltip>
+                {downloadUrl && (
+                  <Tooltip title="Download Browser">
+                    <CloudDownloadIcon
+                      className={classes.download}
+                      fontSize="small"
+                      color="disabled"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        requestOpenInBrowser(downloadUrl);
+                      }}
+                    />
+                  </Tooltip>
+                )}
+              </Grid>
             </Grid>
-            <Grid item>
-              <HelpTooltip
-                title={
-                  <Typography variant="body2" color="textPrimary">
-                    {getDesc(engineVal, engineName)}
-                  </Typography>
-                }
-              >
-                <CustomHelpIcon fontSize="small" color="disabled" />
-              </HelpTooltip>
-              {downloadUrl && (
-                <Tooltip title="Download Browser">
-                  <CloudDownloadIcon
-                    className={classes.download}
-                    fontSize="small"
-                    color="disabled"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      requestOpenInBrowser(downloadUrl);
-                    }}
-                  />
-                </Tooltip>
-              )}
-            </Grid>
-          </Grid>
-        }
-      />
-      {!isMultisite && (
-        <ListItemSecondaryAction>
-          <ToggleButtonGroup
-            value={engine}
-            exclusive
-            onChange={(_, val) => {
-              if (!val) return;
-              onEngineSelected(val);
-            }}
-            size="small"
-          >
-            {!disableStandardMode && (
+          }
+        />
+        {!isMultisite && (
+          <ListItemSecondaryAction>
+            <ToggleButtonGroup
+              value={engine}
+              exclusive
+              onChange={(_, val) => {
+                if (!val) return;
+                onEngineSelected(val);
+              }}
+              size="small"
+            >
               <ToggleButton value={engineVal} classes={{ root: classes.toggleButton }}>
                 Standard
               </ToggleButton>
-            )}
-            {!disableTabbedMode && (
               <ToggleButton value={`${engineVal}/tabs`} classes={{ root: classes.toggleButton }}>
                 Tabbed
               </ToggleButton>
-            )}
-          </ToggleButtonGroup>
-        </ListItemSecondaryAction>
-      )}
-    </ListItem>
-  );
+            </ToggleButtonGroup>
+          </ListItemSecondaryAction>
+        )}
+      </ListItem>
+    );
+  };
 
   return (
     <List>
-      {Object.keys(engines).map((engineVal) => {
-        const engineObj = {
-          engineVal,
-          ...engines[engineVal],
-        };
-
-        if (engines[engineVal].disableMultisiteMode && isMultisite) return null;
-
-        return renderItem(engineObj);
-      })}
+      {Object.entries(engines).map(([engineVal, engineInfo]) =>
+        renderItem({ engineVal, ...engineInfo }),
+      )}
     </List>
   );
 };

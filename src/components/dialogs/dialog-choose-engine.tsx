@@ -18,6 +18,7 @@ import { close, create, updateForm } from '../../state/dialog-choose-engine/acti
 import EngineList from '../shared/engine-list';
 import EnhancedDialogTitle from '../shared/enhanced-dialog-title';
 import HelpTooltip from '../shared/help-tooltip';
+import { MinimalBrowserOption } from './minimal-browser-option';
 
 const styles = (theme) => ({
   grid: {
@@ -41,6 +42,7 @@ const DialogChooseEngine = ({
   classes,
   engine,
   name,
+  opts,
   onClose,
   onCreate,
   onUpdateForm,
@@ -60,11 +62,8 @@ const DialogChooseEngine = ({
           <HelpTooltip
             title={
               <Typography variant="body2" color="textPrimary">
-                Pick your preferred browser engine to power&nbsp;
-                {name}. This cannot be changed later. You will have to uninstall and then
-                reinstall&nbsp;
-                {name}
-                &nbsp;to change the engine of the app.
+                Choose a browser for {name}. To use another browser later, clone this app and sign
+                in to the new profile.
               </Typography>
             }
           >
@@ -79,6 +78,12 @@ const DialogChooseEngine = ({
         engine={engine}
         isMultisite={!url}
       />
+      <Grid sx={{ px: 3, pb: 1 }}>
+        <MinimalBrowserOption
+          checked={opts?.minimal !== false}
+          onChange={(minimal) => onUpdateForm({ opts: { ...opts, minimal } })}
+        />
+      </Grid>
     </DialogContent>
     <DialogActions className={classes.dialogActions}>
       <Button onClick={onClose}>Cancel</Button>
@@ -97,6 +102,7 @@ DialogChooseEngine.propTypes = {
   classes: PropTypes.object.isRequired,
   engine: PropTypes.string.isRequired,
   name: PropTypes.string.isRequired,
+  opts: PropTypes.object,
   onClose: PropTypes.func.isRequired,
   onCreate: PropTypes.func.isRequired,
   onUpdateForm: PropTypes.func.isRequired,
@@ -107,11 +113,12 @@ DialogChooseEngine.propTypes = {
 const mapStateToProps = (state) => {
   const {
     open,
-    form: { name, url, engine },
+    form: { name, url, engine, opts },
   } = state.dialogChooseEngine;
 
   return {
     engine,
+    opts,
     name,
     url,
     open,

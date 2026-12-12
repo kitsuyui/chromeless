@@ -7,7 +7,7 @@ import getEngineName from './get-engine-name';
 describe('getEngineName', () => {
   it('returns the configured display name for a known browser engine', () => {
     expect(getEngineName('chrome')).toBe('Google Chrome');
-    expect(getEngineName('edge')).toBe('Microsoft Edge');
+    expect(getEngineName('chromium')).toBe('Chromium');
   });
 
   it('marks tabbed engines in the display name', () => {

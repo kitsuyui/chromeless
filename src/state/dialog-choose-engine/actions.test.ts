@@ -57,8 +57,8 @@ beforeEach(() => {
 describe('dialog-choose-engine actions', () => {
   it('creates simple action objects', () => {
     expect(close()).toEqual({ type: DIALOG_CHOOSE_ENGINE_CLOSE });
-    expect(updateForm({ engine: 'firefox' })).toEqual({
-      changes: { engine: 'firefox' },
+    expect(updateForm({ engine: 'chromium' })).toEqual({
+      changes: { engine: 'chromium' },
       type: DIALOG_CHOOSE_ENGINE_FORM_UPDATE,
     });
   });

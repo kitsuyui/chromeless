@@ -51,9 +51,8 @@ const DialogSetPreferredEngine = (props) => {
             <HelpTooltip
               title={
                 <Typography variant="body2" color="textPrimary">
-                  Chromeless lets you pick your preferred browser engine to power your apps. After
-                  you install an app, you will have to uninstall and then reinstall the app to
-                  change its engine.
+                  This browser and window mode will be selected by default for new apps. To switch
+                  browsers for an existing app, clone it and sign in again.
                 </Typography>
               }
             >

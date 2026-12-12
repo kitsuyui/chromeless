@@ -22,7 +22,7 @@ const open = (state = false, action) => {
 };
 
 const formInitialState = {
-  engine: 'firefox',
+  engine: 'chrome',
   name: '',
   url: 'https://',
   urlDisabled: false,

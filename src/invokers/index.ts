@@ -3,3 +3,22 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 export const getRelatedPathsAsync = (appObj) =>
   window.ipcRenderer.invoke('get-related-paths', appObj);
+
+export type AutomationSelection = { id: string; name: string };
+export type AutomationStatus = {
+  restoreSession: boolean;
+  shared: boolean;
+  normalLaunchSupported: boolean;
+};
+
+export const appAutomation = (
+  action: 'status' | 'set-restore' | 'start' | 'stop',
+  selection: AutomationSelection,
+  enabled?: boolean,
+) =>
+  window.ipcRenderer.invoke(
+    'app-automation',
+    action,
+    selection,
+    enabled,
+  ) as Promise<AutomationStatus>;

@@ -23,7 +23,8 @@ What actually happened.
 **Environment**
 - macOS version:
 - Chromeless version or commit:
-- Browser engine (Chrome, Firefox, etc.):
+- Browser and version (Google Chrome or Chromium):
+- Minimal browser UI (on or off):
 
 **Additional context**
 Any other relevant information (screenshots, logs, etc.).

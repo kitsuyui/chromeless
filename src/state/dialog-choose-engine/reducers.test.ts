@@ -22,7 +22,7 @@ describe('dialog-choose-engine reducers', () => {
 
     expect(state).toMatchObject({
       form: {
-        engine: 'firefox',
+        engine: 'chrome',
         id: 'mail',
         name: 'Mail',
         url: 'https://mail.example',
@@ -35,13 +35,13 @@ describe('dialog-choose-engine reducers', () => {
     let state = reducer(undefined, {
       type: DIALOG_CHOOSE_ENGINE_FORM_UPDATE,
       changes: {
-        engine: 'chrome',
+        engine: 'chromium/tabs',
         opts: { tabbed: true },
       },
     });
 
     expect(state.form).toMatchObject({
-      engine: 'chrome',
+      engine: 'chromium/tabs',
       opts: { tabbed: true },
     });
 
@@ -49,7 +49,7 @@ describe('dialog-choose-engine reducers', () => {
 
     expect(state).toMatchObject({
       form: {
-        engine: 'firefox',
+        engine: 'chrome',
         id: '',
         name: '',
         opts: null,
