@@ -13,7 +13,7 @@ class FakeChildProcess extends EventEmitter {
 
 const createInstallHarness = ({
   engineAppPath = '/Applications/Google Chrome.app',
-  helperName = 'Google Chrome',
+  engineName = 'Google Chrome',
 } = {}) => {
   const fork = vi.fn(
     (
@@ -30,16 +30,12 @@ const createInstallHarness = ({
     app: {
       getPath: vi.fn((name: string) => {
         if (name === 'home') return '/Users/example';
-        if (name === 'appData') return '/Users/example/Library/Application Support';
         throw new Error(`Unexpected Electron path lookup: ${name}`);
       }),
     },
-    envPaths: vi.fn(() => ({
-      cache: '/Users/example/Library/Caches/chromeless',
-    })),
     fork,
     getEngineAppPath: vi.fn(() => engineAppPath),
-    getEngineInfo: vi.fn(() => (helperName ? { name: helperName } : null)),
+    getEngineInfo: vi.fn(() => (engineName ? { name: engineName } : null)),
     getPreferences: vi.fn(() => ({
       installationPath: '~/Applications/Chromeless Apps',
       requireAdmin: false,
@@ -49,7 +45,6 @@ const createInstallHarness = ({
     },
     path: {
       join: (...parts: string[]) => parts.join('/'),
-      resolve: (...parts: string[]) => parts.join('/'),
     },
     sendToAllWindows,
   });
@@ -68,7 +63,7 @@ const waitForFork = async () => {
 
 describe('installAppAsync', () => {
   it('rejects retired engines before starting an install worker', async () => {
-    const { fork, installAppAsync } = createInstallHarness({ helperName: null });
+    const { fork, installAppAsync } = createInstallHarness({ engineName: null });
     await expect(installAppAsync('edge', 'mail', 'Mail', null, '/tmp/icon.png')).rejects.toThrow(
       'Choose Google Chrome or Chromium',
     );
@@ -129,9 +124,8 @@ describe('installAppAsync', () => {
 
     const forkArgs = fork.mock.calls[0];
     const params = forkArgs[1];
-    expect(params[params.indexOf('--helperPath') + 1]).toBe(
-      forkArgs[0].replace('install-app-forked-lite.js', 'chromeless-helper'),
-    );
+    expect(params).not.toContain('--helperPath');
+    expect(params).not.toContain('--cacheRoot');
     expect(forkArgs?.[1]).toEqual(
       expect.arrayContaining([
         '--engine',

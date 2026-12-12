@@ -3,7 +3,7 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 import fs from 'node:fs';
 import path from 'node:path';
-import { getInstalledAppBundlePath } from './installation-path';
+import { getInstalledAppBundlePath, isAppId } from './installation-path';
 
 type Gateway = { server: { close: () => void }; cleanup: () => void };
 type CdpApi = {
@@ -39,8 +39,7 @@ export const createAutomationController = ({
 
   const resolveApp = ({ id, name }: AppSelection) => {
     if (
-      typeof id !== 'string' ||
-      !/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(id) ||
+      !isAppId(id) ||
       typeof name !== 'string' ||
       !name ||
       name === '.' ||

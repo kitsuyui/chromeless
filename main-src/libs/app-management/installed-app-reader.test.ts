@@ -105,6 +105,15 @@ describe('installed app reader', () => {
     });
   });
 
+  it('excludes entries with invalid profile IDs from the app list', () => {
+    const paths = getInstalledAppPaths('/Applications/Chromeless Apps', 'Mail.app');
+    const fsAccess = createFs({
+      existingPaths: new Set([paths.appJsonPath]),
+      jsonByPath: new Map([[paths.appJsonPath, { id: '../mail', engine: 'chrome' }]]),
+    });
+    expect(readInstalledApp('/Applications/Chromeless Apps', 'Mail.app', fsAccess)).toBeNull();
+  });
+
   it('returns null when app metadata is missing', () => {
     expect(readInstalledApp('/Applications/Chromeless Apps', 'Mail.app', createFs())).toBeNull();
   });

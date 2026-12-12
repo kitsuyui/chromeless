@@ -3,7 +3,11 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
 import path from 'node:path';
-import { getInstalledAppBundleName, resolveInstallationPath } from '../installation-path';
+import {
+  getInstalledAppBundleName,
+  resolveInstallationPath,
+  resolveRequireAdmin,
+} from '../installation-path';
 
 type InstallRuntimeInput = {
   engine: string;
@@ -13,13 +17,6 @@ type InstallRuntimeInput = {
   requireAdmin: string;
   url: string | null | undefined;
 };
-
-export const isStandardInstallationPath = (installationPath: string) =>
-  installationPath === '~/Applications/Chromeless Apps' ||
-  installationPath === '/Applications/Chromeless Apps';
-
-export const resolveRequireAdmin = (installationPath: string, requireAdmin: string) =>
-  isStandardInstallationPath(installationPath) ? 'false' : requireAdmin;
 
 export const buildInstallRuntime = ({
   engine,

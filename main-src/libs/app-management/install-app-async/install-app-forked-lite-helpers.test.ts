@@ -41,8 +41,6 @@ describe('install app forked lite helpers', () => {
   it('builds the Chromium exec script for tabbed mode', () => {
     const script = getExecFileContent({
       appFolderName: 'Mail.app',
-      engineExecFile: 'Google Chrome',
-      engineUserDataDir: 'Google/Chrome',
       minimal: true,
       id: 'mail',
       url: 'https://mail.example',
@@ -50,17 +48,28 @@ describe('install app forked lite helpers', () => {
     });
 
     expect(script).toContain("set -- 'https://mail.example'");
-    expect(script).toContain("pgrep -f \"$PWD\"/'Mail.app'/Contents/MacOS/'Google Chrome'");
-    expect(script).toContain(
-      `--user-data-dir="$HOME"/Library/Application\\ Support/Chromeless/ChromiumProfiles/'mail'`,
-    );
+    expect(script).toContain('--user-data-dir="$profile"');
+    expect(script).not.toContain('Current Tabs');
+    expect(script).not.toContain('Secure Preferences');
+  });
+
+  it('launches a browser instance without a site argument or an extension', () => {
+    const script = getExecFileContent({
+      appFolderName: 'Inbox.app',
+      minimal: false,
+      id: 'inbox',
+      url: null,
+      useTabs: true,
+    });
+    expect(script).not.toContain('--app=');
+    expect(script).not.toContain('--load-extension');
+    expect(script).not.toContain('NativeMessagingHosts');
+    expect(script).not.toContain("set -- ''");
   });
 
   it('builds the Chromium exec script for app mode', () => {
     const script = getExecFileContent({
       appFolderName: 'Mail.app',
-      engineExecFile: 'Google Chrome',
-      engineUserDataDir: 'Google/Chrome',
       minimal: true,
       id: 'mail',
       url: 'https://mail.example',

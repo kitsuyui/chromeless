@@ -1,6 +1,8 @@
 /* This Source Code Form is subject to the terms of the Mozilla Public
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
+import { isSupportedEngine } from '../../../src/constants/supported-engines';
+
 const { app, dialog, ipcMain, nativeTheme, shell } = require('electron');
 const { autoUpdater } = require('electron-updater');
 
@@ -126,7 +128,10 @@ const loadListeners = () => {
       .showMessageBox(mainWindow.get(), {
         type: 'question',
         buttons: ['Uninstall', 'Cancel'],
-        message: `Are you sure you want to uninstall ${name}? This action cannot be undone.`,
+        message: `Uninstall ${name}?`,
+        detail: isSupportedEngine(engine)
+          ? 'This also deletes the app’s browser profile, including cookies and site data. This cannot be undone.'
+          : 'Only the app bundle will be removed. Its browser profile will stay on disk.',
         cancelId: 1,
       })
       .then(({ response }) => {

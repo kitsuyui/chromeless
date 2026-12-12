@@ -3,26 +3,10 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 import { isSupportedEngine } from '../../../../src/constants/supported-engines';
 
-const path = require('path');
-
-const browserMap = {
-  chrome: {
-    name: 'Google Chrome',
-    appDirName: 'Google Chrome.app',
-    userDataDir: path.join('Google', 'Chrome'),
-    execFile: 'Google Chrome',
-  },
-  chromium: {
-    name: 'Chromium',
-    appDirName: 'Chromium.app',
-    userDataDir: 'Chromium',
-    execFile: 'Chromium',
-  },
-};
-
 const getEngineInfo = (engine: string) => {
   if (!isSupportedEngine(engine)) return null;
-  return browserMap[engine.split('/')[0]];
+  const name = engine.split('/')[0] === 'chrome' ? 'Google Chrome' : 'Chromium';
+  return { name, appDirName: `${name}.app` };
 };
 
 module.exports = getEngineInfo;

@@ -42,6 +42,7 @@ describe('createAppCardMenuTemplate', () => {
     const template = createAppCardMenuTemplate(input, createDependencies());
     const labels = template.map((item) => item.label);
     expect(labels).not.toContain('Edit');
+    expect(labels).not.toContain('Show Data Directory in Finder');
     expect(labels).not.toContain('Reinstall (Repair)');
     template.find((item) => item.label === 'Clone')?.click?.();
     expect(input.onOpenDialogCreateCustomApp).toHaveBeenCalledWith({

@@ -56,9 +56,7 @@ const loadInvokers = () => {
       appObj,
       installationPath: getPreference('installationPath'),
       homePath: app.getPath('home'),
-      appDataPath: app.getPath('appData'),
       userDataPath: app.getPath('userData'),
-      desktopPath: app.getPath('desktop'),
     });
     return Promise.resolve(relatedPaths);
   });

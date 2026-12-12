@@ -31,15 +31,11 @@ it.each([
     fs.mkdirSync(profile, { recursive: true });
     fs.mkdirSync(path.dirname(launcher), { recursive: true });
     fs.mkdirSync(path.join(directory, 'App.app', 'Contents', 'Resources'), { recursive: true });
-    fs.writeFileSync(path.join(bin, 'pgrep'), '#!/bin/sh\nexit 1\n', { mode: 0o755 });
-    fs.writeFileSync(path.join(bin, 'cp'), '#!/bin/sh\nexit 0\n', { mode: 0o755 });
     fs.writeFileSync(path.join(bin, 'open'), '#!/bin/sh\nprintf "%s\\n" "$@"\n', { mode: 0o755 });
     fs.writeFileSync(
       launcher,
       getExecFileContent({
-        appFolderName: 'Chrome.app',
-        engineExecFile: browser,
-        engineUserDataDir: browser === 'Chromium' ? 'Chromium' : 'Google/Chrome',
+        appFolderName: `${browser}.app`,
         minimal,
         id: 'mail',
         url,
@@ -57,10 +53,15 @@ it.each([
     const args = run(['--remote-debugging-port=0']);
     expect(args).toContain('--remote-debugging-port=0');
     expect(args).toContain(useTabs ? url : `--app=${url}`);
+    expect(args).toContain(`--user-data-dir=${profile}`);
+    expect(args).toContain(
+      path.join(directory, 'App.app', 'Contents', 'Resources', `${browser}.app`),
+    );
+    expect(args.some((arg) => arg.startsWith('--load-extension'))).toBe(false);
     expect(args).not.toContain('--no-sandbox');
     expect(args).not.toContain('--test-type');
     expect(args.includes('--no-default-browser-check')).toBe(minimal);
-    expect(args.includes('--no-first-run')).toBe(minimal);
+    expect(args).toContain('--no-first-run');
     expect(args.filter((arg) => arg.startsWith('--disable-features='))).toEqual(
       minimal
         ? ['--disable-features=LensOverlay,LensStandalone,LensOverlayOmniboxEntryPoint,WhatsNew']
@@ -68,12 +69,20 @@ it.each([
     );
     expect(args).not.toContain('--restore-last-session');
     fs.writeFileSync(path.join(profile, '.chromeless-restore-session'), '');
-    expect(run().filter((item) => item === '--restore-last-session')).toHaveLength(1);
+    const firstRun = run();
+    expect(firstRun.filter((item) => item === '--restore-last-session')).toHaveLength(1);
+    expect(firstRun).toContain(useTabs ? url : `--app=${url}`);
+    fs.writeFileSync(path.join(profile, 'Local State'), '{}');
+    const restored = run();
+    expect(restored).toContain('--restore-last-session');
+    if (useTabs) expect(restored).not.toContain(url);
+    else expect(restored).toContain(`--app=${url}`);
     expect(
       run(['--restore-last-session']).filter((item) => item === '--restore-last-session'),
     ).toHaveLength(1);
     fs.unlinkSync(path.join(profile, '.chromeless-restore-session'));
     expect(run()).not.toContain('--restore-last-session');
+    expect(run()).toContain(useTabs ? url : `--app=${url}`);
   } finally {
     fs.rmSync(directory, { recursive: true, force: true });
   }

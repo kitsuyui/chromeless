@@ -3,6 +3,7 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 import path from 'node:path';
 import * as fsExtra from 'fs-extra';
+import { isAppId } from './installation-path';
 
 type InstalledAppFileSystem = {
   pathExistsSync: (targetPath: string) => boolean;
@@ -55,9 +56,11 @@ export const readInstalledApp = (
     console.error(err);
     return null;
   }
-  if (typeof appJson.engine !== 'string') return null;
+  if (!isAppId(appJson.id) || typeof appJson.engine !== 'string') return null;
   return {
     ...appJson,
+    id: appJson.id,
+    engine: appJson.engine,
     icon: fsAccess.pathExistsSync(iconPath) ? iconPath : null,
     lastUpdated: Math.floor(fsAccess.statSync(appJsonPath).mtimeMs),
     status: 'INSTALLED',
