@@ -15,7 +15,7 @@
     },
     {
       "path": "dist.ts",
-      "line": 111,
+      "line": 109,
       "text": "// eslint-disable-next-line no-console"
     },
     {
@@ -25,32 +25,32 @@
     },
     {
       "path": "main-src/libs/app-management/installed-app-reader.ts",
-      "line": 33,
+      "line": 34,
       "text": "// eslint-disable-next-line no-console"
     },
     {
       "path": "main-src/libs/app-management/installed-app-reader.ts",
-      "line": 54,
+      "line": 55,
       "text": "// eslint-disable-next-line no-console"
     },
     {
       "path": "main-src/libs/ipc/listeners.ts",
-      "line": 53,
+      "line": 55,
       "text": ".catch(console.error); // eslint-disable-line"
     },
     {
       "path": "main-src/libs/ipc/listeners.ts",
-      "line": 118,
+      "line": 120,
       "text": ".catch(console.error); // eslint-disable-line"
     },
     {
       "path": "main-src/libs/ipc/listeners.ts",
-      "line": 173,
+      "line": 178,
       "text": ".catch(console.error); // eslint-disable-line"
     },
     {
       "path": "main-src/libs/ipc/listeners.ts",
-      "line": 246,
+      "line": 251,
       "text": "console.error(err); // eslint-disable-line no-console"
     },
     {
