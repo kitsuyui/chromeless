@@ -2,7 +2,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 import path from 'node:path';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import getRelatedPaths from './get-related-paths';
 
@@ -13,14 +13,18 @@ const baseInput = {
 };
 
 describe('getRelatedPaths', () => {
-  it('returns app and Chromium profile paths by default', () => {
+  it.each([
+    'chrome',
+    'chrome/tabs',
+    'chromium',
+    'chromium/tabs',
+  ])('returns the bundle and profile for %s', (engine) => {
     expect(
       getRelatedPaths({
         ...baseInput,
         appObj: {
-          engine: 'chrome',
+          engine,
           id: 'mail',
-          name: 'Mail',
         },
       }),
     ).toEqual([
@@ -39,68 +43,22 @@ describe('getRelatedPaths', () => {
     ]);
   });
 
-  it('returns Firefox profile paths when profiles.ini contains a matching profile', () => {
-    const fsAccess = {
-      pathExistsSync: vi.fn(() => true),
-      readFileSync: vi.fn(() =>
-        ['[Profile0]', 'Name=chromeless-mail', 'IsRelative=1', 'Path=Profiles/mail'].join('\n'),
-      ),
-    };
-
-    expect(
-      getRelatedPaths(
-        {
-          ...baseInput,
-          appObj: {
-            engine: 'firefox',
-            id: 'mail',
-            name: 'Mail',
-          },
-        },
-        fsAccess,
-      ),
-    ).toEqual([
+  it.each([
+    'retired/tabs',
+    'unknown',
+    'chrome/other',
+  ])('leaves the profile alone for %s', (engine) => {
+    expect(getRelatedPaths({ ...baseInput, appObj: { engine, id: 'mail' } })).toEqual([
       {
         path: path.join('/Users/alice', 'Applications', 'Chromeless Apps', 'mail.app'),
         type: 'app',
-      },
-      {
-        path: path.join(
-          '/Users/alice',
-          'Library',
-          'Application Support',
-          'Firefox',
-          'Profiles/mail',
-        ),
-        type: 'data',
       },
     ]);
   });
 
-  it('does not add Firefox data paths when profiles.ini is missing', () => {
-    const fsAccess = {
-      pathExistsSync: vi.fn(() => false),
-      readFileSync: vi.fn(),
-    };
-
-    expect(
-      getRelatedPaths(
-        {
-          ...baseInput,
-          appObj: {
-            engine: 'firefox',
-            id: 'mail',
-            name: 'Mail',
-          },
-        },
-        fsAccess,
-      ),
-    ).toEqual([
-      {
-        path: path.join('/Users/alice', 'Applications', 'Chromeless Apps', 'mail.app'),
-        type: 'app',
-      },
-    ]);
-    expect(fsAccess.readFileSync).not.toHaveBeenCalled();
+  it('rejects unsafe IDs before resolving data paths', () => {
+    expect(() => getRelatedPaths({ ...baseInput, appObj: { engine: 'chrome', id: '..' } })).toThrow(
+      'Invalid application ID',
+    );
   });
 });

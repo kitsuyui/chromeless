@@ -65,73 +65,48 @@ export const obj2Strings = (obj: Record<string, StringsFileValue>) => {
 
 type ExecFileContentInput = {
   appFolderName: string;
-  engineExecFile: string;
-  engineUserDataDir: string;
   minimal: boolean;
   id: string;
   url: string | null;
   useTabs: boolean;
 };
 
-const getAppBundleShellPath = (appFolderName: string, basePathExpression: string) =>
-  `${basePathExpression}/${quoteShellArg(appFolderName)}`;
-
-const getChromiumProfileShellPath = (profileId: string) =>
-  `"$HOME"/Library/Application\\ Support/Chromeless/ChromiumProfiles/${quoteShellArg(profileId)}`;
-
-const getSessionRestoreFlagScript = (profileId: string) => `restoreSessionFlag=''
-if [ -f ${getChromiumProfileShellPath(profileId)}/.chromeless-restore-session ] && [ ! -L ${getChromiumProfileShellPath(profileId)}/.chromeless-restore-session ]; then
-  restoreSessionFlag='--restore-last-session'
-  for arg in "$@"; do
-    if [ "$arg" = '--restore-last-session' ]; then
-      restoreSessionFlag=''
-    fi
-  done
-fi`;
-
-const getNativeMessagingHostsShellPath = (engineUserDataDir: string) =>
-  `~/Library/Application\\ Support/${quoteShellArg(engineUserDataDir)}/NativeMessagingHosts`;
-
-const getEngineExecShellPath = (appFolderName: string, engineExecFile: string) =>
-  `${getAppBundleShellPath(appFolderName, '"$PWD"')}/Contents/MacOS/${quoteShellArg(engineExecFile)}`;
-
 // Feature switches are local to the launched process, never the system browser.
 const minimalFlags = [
-  '--no-first-run',
   '--no-default-browser-check',
   '--disable-features=LensOverlay,LensStandalone,LensOverlayOmniboxEntryPoint,WhatsNew',
 ].join(' ');
 
 export const getExecFileContent = ({
   appFolderName,
-  engineExecFile,
-  engineUserDataDir,
   id,
   url,
   minimal,
   useTabs,
 }: ExecFileContentInput) => {
-  const profile = getChromiumProfileShellPath(id);
-  const browserPath = getAppBundleShellPath(appFolderName, '"$PWD"');
-  const startPage = useTabs
-    ? `if ! grep -qs '"restore_on_startup":1' ${profile}/Default/'Secure Preferences' || [ ! -e ${profile}/Default/'Current Tabs' ]; then
-  set -- ${quoteShellArg(url || '')} "$@"
+  // With restore enabled, a URL argument would append an extra tab on every restart.
+  const startPage = !url
+    ? ''
+    : useTabs
+      ? `if [ "$restore" = false ] || [ ! -f "$profile/Local State" ]; then
+  set -- ${quoteShellArg(url)} "$@"
 fi`
-    : `set -- --app=${quoteShellArg(url || '')} "$@"`;
-
+      : `set -- --app=${quoteShellArg(url)} "$@"`;
+  // A first-run window can leave a new app without a page for the CDP client.
   return `#!/bin/sh
 cd "$(dirname "$0")/../Resources" || exit 1
+profile="$HOME/Library/Application Support/Chromeless/ChromiumProfiles"/${quoteShellArg(id)}
+marker="$profile/.chromeless-restore-session"
 
-if [ -d ${getNativeMessagingHostsShellPath(engineUserDataDir)} ]; then
-  cp -rf ${getNativeMessagingHostsShellPath(engineUserDataDir)} ${profile}/NativeMessagingHosts
+restore=false
+for arg in "$@"; do
+  if [ "$arg" = '--restore-last-session' ]; then restore=true; fi
+done
+if [ "$restore" = false ] && [ -f "$marker" ] && [ ! -L "$marker" ]; then
+  set -- --restore-last-session "$@"
+  restore=true
 fi
-
-if ${useTabs ? '[ "$#" -eq 0 ] && ' : ''}pgrep -f ${getEngineExecShellPath(appFolderName, engineExecFile)} >/dev/null; then
-  exit 0
-fi
-
-${getSessionRestoreFlagScript(id)}
-${url ? startPage : ''}
-open -n ${browserPath} --args ${minimal ? minimalFlags : ''} --user-data-dir=${profile} --load-extension="$PWD"/chromeless-helper $restoreSessionFlag "$@"
+${startPage}
+exec open -n "$PWD"/${quoteShellArg(appFolderName)} --args --no-first-run ${minimal ? minimalFlags : ''} --user-data-dir="$profile" "$@"
 `;
 };

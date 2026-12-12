@@ -11,7 +11,13 @@ export const resolveInstallationPath = (installationPath: string, homePath: stri
   return installationPath;
 };
 
-export const getInstalledAppBundleName = (appId: string) => `${appId}.app`;
+export const isAppId = (value: unknown): value is string =>
+  typeof value === 'string' && /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(value);
+
+export const getInstalledAppBundleName = (appId: string) => {
+  if (!isAppId(appId)) throw new Error('Invalid application ID.');
+  return `${appId}.app`;
+};
 
 export const getInstalledAppBundlePath = ({
   appId,
@@ -23,3 +29,10 @@ export const getInstalledAppBundlePath = ({
   installationPath: string;
 }) =>
   path.join(resolveInstallationPath(installationPath, homePath), getInstalledAppBundleName(appId));
+
+export const isStandardInstallationPath = (installationPath: string) =>
+  installationPath === '~/Applications/Chromeless Apps' ||
+  installationPath === '/Applications/Chromeless Apps';
+
+export const resolveRequireAdmin = (installationPath: string, requireAdmin: string) =>
+  isStandardInstallationPath(installationPath) ? 'false' : requireAdmin;

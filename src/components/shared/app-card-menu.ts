@@ -128,7 +128,7 @@ export const createAppCardMenuTemplate = (
     },
     {
       label: 'Show Data Directory in Finder',
-      visible: status === INSTALLED,
+      visible: status === INSTALLED && supported,
       click: async () => {
         const relatedPaths = await dependencies.getRelatedPathsAsync({ id, name, engine });
         if (relatedPaths[1]) showItemInFolder(relatedPaths[1].path);

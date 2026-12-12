@@ -50,6 +50,10 @@ updated with a Chromeless version that includes this feature. Older generated la
 use the CDP `open` command until the app has been updated. Starting an older launcher without the
 restore flag can discard its session cookies before the next CDP connection.
 
+In Tabbed mode, the first launch opens the configured site. With session restore on,
+later launches let the browser reopen its tabs without appending another copy of the site.
+Standard mode always opens the configured app window.
+
 Check or turn off the setting with `session-restore status <app.app>` or
 `session-restore disable <app.app>`. Disabling takes effect on the next browser launch and does not
 log out of the running app or immediately delete cookies. Session restoration can retain cookies

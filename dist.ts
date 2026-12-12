@@ -57,8 +57,6 @@ const createBuildOptions = (targets) => ({
     asar: true,
     extraResources: [{ from: 'scripts/chromeless-cdp.cjs', to: 'chromeless-cdp.cjs' }],
     asarUnpack: [
-      '**/build/chromeless-helper/**/*',
-      '**/build/chromeless-helper-browser-instances/**/*',
       'default-app-icons/**/*',
       // Forked Node workers run with Electron's ASAR support disabled.
       'build/*.js',

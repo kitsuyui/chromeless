@@ -1,11 +1,9 @@
 /* This Source Code Form is subject to the terms of the Mozilla Public
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
-import execAsync from '../../exec-async';
 import downloadAsync from '../../network/download-async';
 import parseArgs from '../../parse-args';
 import { quoteShellArg } from '../../shell-quote';
-import { initializeChromiumLocalState } from './chromium-local-state';
 import { createTmpPathCleaner, parseInstallOpts } from './install-app-forked-lite-bootstrap';
 import { getExecFileContent, obj2Strings, strings2Obj } from './install-app-forked-lite-helpers';
 import { buildInstallRuntime } from './install-app-forked-lite-runtime';
@@ -40,7 +38,6 @@ const os = require('os');
 const path = require('path');
 const sudo = require('@vscode/sudo-prompt');
 
-const getEngineInfo = require('./get-engine-info');
 const getEngineAppPath = require('./get-engine-app-path');
 const packageJson = require('../../../../package.json');
 
@@ -51,14 +48,10 @@ const argv = parseArgs([
   'url',
   'icon',
   'opts',
-  'helperPath',
   'homePath',
-  'appDataPath',
   'installationPath',
   'requireAdmin',
   'username',
-  'cacheRoot',
-  'browserPath',
   'tmpPath',
 ]);
 const {
@@ -67,7 +60,6 @@ const {
   name,
   url,
   icon,
-  helperPath,
   homePath,
   installationPath,
   tmpPath: providedTmpPath,
@@ -107,7 +99,7 @@ const browserBundleName = `${name}.app`;
 const tmpPath = providedTmpPath ?? fs.mkdtempSync(path.join(os.tmpdir(), 'chromeless-'));
 tmpPathCleaner.setTmpPath(tmpPath);
 const appFolderPath = path.join(tmpPath, appFolderName);
-// Mock Electron for backward compatibility
+// Keep app metadata in the location used by the installed app scanner.
 const contentsPath = path.join(appFolderPath, 'Contents');
 const resourcesPath = path.join(contentsPath, 'Resources');
 const appAsarUnpackedPath = path.join(resourcesPath, 'app.asar.unpacked');
@@ -150,20 +142,12 @@ process.on('exit', () => {
   }
 });
 
-const helperDestPath = path.join(resourcesPath, 'chromeless-helper');
-
-const engineInfo = getEngineInfo(engine);
+const browserPath = getEngineAppPath(engine, homePath);
 
 Promise.resolve()
   .then(() => {
-    if (!id || !/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(id)) {
-      throw new Error('Invalid application ID.');
-    }
     if (!name || path.basename(name) !== name) throw new Error('Invalid application name.');
-    if (!engineInfo) {
-      return Promise.reject(new Error('Engine is not supported.'));
-    }
-    return null;
+    if (!browserPath) throw new Error('Choose an installed Google Chrome or Chromium browser.');
   })
   .then(() => {
     process.send({
@@ -192,7 +176,6 @@ Promise.resolve()
       .then(() => fsExtra.ensureDir(appAsarUnpackedPath))
       .then(() => fsExtra.copy(iconPngPath, publicIconPngPath))
       .then(() => fsExtra.copy(iconIcnsPath, publicIconIcnsPath))
-      .then(() => fsExtra.copy(helperPath, helperDestPath))
       .then(() => {
         const execFilePath = path.join(contentsPath, 'MacOS', 'chromeless_root_app');
         return fsExtra
@@ -200,8 +183,6 @@ Promise.resolve()
             execFilePath,
             getExecFileContent({
               appFolderName: browserBundleName,
-              engineExecFile: engineInfo.execFile,
-              engineUserDataDir: engineInfo.userDataDir,
               id,
               url,
               useTabs,
@@ -221,7 +202,7 @@ Promise.resolve()
 <key>CFBundleIconFile</key>
 <string>icon.icns</string>
 <key>CFBundleIdentifier</key>
-<string>com.chromeless.${engine}.${id}</string>
+<string>com.chromeless.${engine.split('/')[0]}.${id}</string>
 <key>LSUIElement</key>
 <true/>
 </dict>
@@ -230,9 +211,7 @@ Promise.resolve()
         return fsExtra.outputFile(infoPlistPath, infoPlistContent);
       })
       .then(() => {
-        const browserPath = getEngineAppPath(engine, homePath);
-
-        // init cloned Chromium app
+        // Link browser files so updates apply to the generated app.
         const clonedBrowserPath = path.join(resourcesPath, browserBundleName);
         const clonedBrowserContentsPath = path.join(clonedBrowserPath, 'Contents');
         const browserContentsPath = path.join(browserPath, 'Contents');
@@ -338,37 +317,14 @@ Promise.resolve()
       'ChromiumProfiles',
       id,
     );
-    const legacyProfilePath = path.join(homePath, '.chromeless', 'chromium-data', id);
-    if (!fsExtra.existsSync(profilePath) && fsExtra.existsSync(legacyProfilePath)) {
-      fsExtra.moveSync(legacyProfilePath, profilePath);
-    }
-
     fsExtra.ensureDirSync(profilePath);
     configureMinimalBrowser(profilePath, opts.minimal);
-    fsExtra.ensureFileSync(path.join(profilePath, 'First Run'));
-    initializeChromiumLocalState(path.join(profilePath, 'Local State'));
   })
   .then(async () => {
     if (requireAdmin === 'true') {
       return sudoAsync(
         `mkdir -p ${quoteShellArg(allAppsPath)} && rm -rf ${quoteShellArg(finalPath)} && mv ${quoteShellArg(appFolderPath)} ${quoteShellArg(finalPath)}`,
       );
-    }
-    // in v20.5.2 and below, '/Applications/Chromeless Apps' owner is set to `root`
-    // need to correct to user to install apps without sudo
-    if (installationPath === '/Applications/Chromeless Apps') {
-      fsExtra.ensureDirSync(installationPath);
-      // https://unix.stackexchange.com/a/7732
-      const installationPathOwner = await execAsync(
-        "ls -ld '/Applications/Chromeless Apps' | awk '{print $3}'",
-      );
-      if (installationPathOwner.trim() === 'root') {
-        // https://askubuntu.com/questions/6723/change-folder-permissions-and-ownership
-        // https://stackoverflow.com/questions/23714097/sudo-chown-command-not-found
-        await sudoAsync(
-          `/usr/sbin/chown -R ${quoteShellArg(username)} '/Applications/Chromeless Apps'`,
-        );
-      }
     }
     return fsExtra.move(appFolderPath, finalPath, { overwrite: true });
   })

@@ -3,24 +3,9 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 import { describe, expect, it } from 'vitest';
 
-import {
-  buildInstallRuntime,
-  isStandardInstallationPath,
-  resolveRequireAdmin,
-} from './install-app-forked-lite-runtime';
+import { buildInstallRuntime } from './install-app-forked-lite-runtime';
 
 describe('install app forked lite runtime', () => {
-  it('treats the bundled app directories as standard installation targets', () => {
-    expect(isStandardInstallationPath('~/Applications/Chromeless Apps')).toBe(true);
-    expect(isStandardInstallationPath('/Applications/Chromeless Apps')).toBe(true);
-    expect(isStandardInstallationPath('/Applications/Custom Apps')).toBe(false);
-  });
-
-  it('forces standard installation targets to skip admin escalation', () => {
-    expect(resolveRequireAdmin('~/Applications/Chromeless Apps', 'true')).toBe('false');
-    expect(resolveRequireAdmin('/Applications/Custom Apps', 'true')).toBe('true');
-  });
-
   it('builds Chrome runtime settings for site-specific apps', () => {
     expect(
       buildInstallRuntime({

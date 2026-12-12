@@ -24,7 +24,8 @@ tabs. A **Browser Instance** always uses tabs and can start without a specific w
 ### Minimal browser UI
 
 Leave **Minimal browser UI** on when choosing a browser to reduce distractions. Chromeless
-asks the browser to skip first-run and default-browser prompts, suppress What's New, and
+always skips the first-run tour. Minimal UI also asks the browser to skip default-browser
+prompts, suppress What's New, and
 disable the [Lens overlay](https://github.com/chromium/chromium/blob/main/components/lens/lens_features.cc).
 It also hides the [Lens and AI Mode shortcuts](https://github.com/chromium/chromium/blob/main/components/omnibox/browser/omnibox_pref_names.h)
 in the address bar of the app's default profile. Browser versions and policies can affect
@@ -39,7 +40,15 @@ Playwright sharing have separate controls.
   enabled by default. You can turn it off in **Edit** before updating.
 - Apps created with other browsers can still be opened, cloned, or uninstalled. **Clone**
   creates a separate app with a fresh profile. Choose Chrome or Chromium and sign in again.
-  Chromeless skips these older browsers during updates.
+  Chromeless skips these older browsers during updates. Uninstalling one removes only
+  its app bundle and leaves its browser data in place.
+
+Updating also removes the old helper extension. Chrome and Chromium manage sign-in and
+session restore directly. Chromeless leaves the browser’s user agent and native messaging
+hosts alone. Existing per-app profiles under `Chromeless/ChromiumProfiles` stay in place.
+Chromeless no longer imports profiles from `~/.chromeless/chromium-data` or changes
+ownership of shared installation folders. Choose a writable install location in
+**Preferences** if an older shared folder is read-only.
 
 ### Keep accounts separate and hand off a task to an AI agent
 

@@ -20,12 +20,6 @@ type InstallAppAsyncDependencies = {
   app: {
     getPath: (name: string) => string;
   };
-  envPaths: (
-    name: string,
-    opts: { suffix: string },
-  ) => {
-    cache: string;
-  };
   fork: (
     scriptPath: string,
     params: string[],
@@ -47,7 +41,6 @@ type InstallAppAsyncDependencies = {
   };
   path: {
     join: (...parts: string[]) => string;
-    resolve: (...parts: string[]) => string;
   };
   sendToAllWindows: (
     channel: 'update-installation-progress',
@@ -60,7 +53,6 @@ type InstallAppAsyncDependencies = {
 
 export const createInstallAppAsync = ({
   app,
-  envPaths,
   fork,
   getEngineAppPath,
   getEngineInfo,
@@ -89,17 +81,7 @@ export const createInstallAppAsync = ({
     }
   };
 
-  const getHelperPath = (url: string | null) => {
-    // the helper extension for apps has window management logic, but that logic prevents users from
-    // opening new windows in browser instances. See upstream issue #88 for context.
-    const helperDirName = url != null ? 'chromeless-helper' : 'chromeless-helper-browser-instances';
-
-    // Both development and packaged builds include the helpers beside the installer.
-    return path.resolve(__dirname, helperDirName).replace('app.asar', 'app.asar.unpacked');
-  };
-
   const buildForkParams = ({
-    cacheRoot,
     engine,
     icon,
     id,
@@ -110,7 +92,6 @@ export const createInstallAppAsync = ({
     url,
     tmpPath,
   }: {
-    cacheRoot: string;
     engine: string;
     icon: string;
     id: string;
@@ -132,20 +113,14 @@ export const createInstallAppAsync = ({
       icon,
       '--opts',
       JSON.stringify(opts),
-      '--helperPath',
-      getHelperPath(url),
       '--homePath',
       app.getPath('home'),
-      '--appDataPath',
-      app.getPath('appData'),
       '--installationPath',
       installationPath,
       '--requireAdmin',
       requireAdmin.toString(),
       '--username',
       process.env.USER ?? '',
-      '--cacheRoot',
-      cacheRoot,
     ];
 
     if (url != null) {
@@ -167,7 +142,6 @@ export const createInstallAppAsync = ({
   };
 
   const runForkedInstall = ({
-    cacheRoot,
     engine,
     icon,
     id,
@@ -178,7 +152,6 @@ export const createInstallAppAsync = ({
     signal,
     url,
   }: {
-    cacheRoot: string;
     engine: string;
     icon: string;
     id: string;
@@ -202,7 +175,6 @@ export const createInstallAppAsync = ({
       const child = fork(
         path.join(__dirname, 'install-app-forked-lite.js').replace('app.asar', 'app.asar.unpacked'),
         buildForkParams({
-          cacheRoot,
           engine,
           icon,
           id,
@@ -215,7 +187,6 @@ export const createInstallAppAsync = ({
         }),
         {
           env: {
-            APPDATA: app.getPath('appData'),
             ELECTRON_NO_ASAR: 'true',
             ELECTRON_RUN_AS_NODE: 'true',
           },
@@ -285,7 +256,6 @@ export const createInstallAppAsync = ({
   ) => {
     const opts = { ..._opts, minimal: _opts?.minimal !== false };
     const { installationPath, requireAdmin } = getPreferences();
-    const cacheRoot = envPaths('chromeless', { suffix: '' }).cache;
     let version = '0.0.0';
 
     return Promise.resolve()
@@ -298,7 +268,6 @@ export const createInstallAppAsync = ({
       })
       .then(async () =>
         runForkedInstall({
-          cacheRoot,
           engine,
           icon,
           id,
