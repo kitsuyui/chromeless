@@ -1,13 +1,13 @@
 {
-  "generated_at": "2026-09-20T12:20:26.846Z",
+  "generated_at": "2026-12-12T18:53:17.226Z",
   "repository": "kitsuyui/chromeless",
   "default_branch": "main",
   "publish_branch": "gh-counter-assets",
   "event_name": "push",
   "base_label": "main",
-  "base_reference": "950e38fe7b976614e72ebbfcc510df1824f62c0e",
+  "base_reference": "2eef08cf96cc5015066a76f74ed23da7d41fa978",
   "head_label": "main",
-  "head_reference": "2eef08cf96cc5015066a76f74ed23da7d41fa978",
+  "head_reference": "1587ce7eac2b49e081e99e7807ddcb296da77c05",
   "bootstrap_message": null,
   "base_only_paths": [],
   "counters": [
