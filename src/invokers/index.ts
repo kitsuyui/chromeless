@@ -11,6 +11,12 @@ export type AutomationStatus = {
   normalLaunchSupported: boolean;
 };
 
+export const getWebsiteIconUrlAsync = (url: string) =>
+  window.ipcRenderer.invoke('get-website-icon-url', url) as Promise<string | null>;
+
+export const getSharedAppIds = () =>
+  window.ipcRenderer.invoke('app-automation', 'shared-ids') as Promise<string[]>;
+
 export const appAutomation = (
   action: 'status' | 'set-restore' | 'start' | 'stop',
   selection: AutomationSelection,

@@ -17,7 +17,7 @@ Current quality gates:
 
 - `bun run lint` checks formatting, import organization, and Biome lint rules;
 - `bun run typecheck` checks the migrated TypeScript boundaries;
-- `bun run test` runs the Vitest suite with coverage output for octocov;
+- `bun run test` runs Vitest with coverage for octocov and the CDP gateway tests with Node.js;
 - `bun audit` checks dependency advisories;
 - `bun run build` verifies the Vite renderer and tsdown Electron bundles;
 - `bun run dist-dev` verifies unsigned macOS development packaging, including the arm64 app output.
@@ -32,5 +32,5 @@ each occurrence must be removed immediately; it keeps the debt visible while rel
 planned.
 
 Security-sensitive surfaces are tracked in [Security Hardening Plan](security-hardening.md). Update
-that plan before changing helper extension permissions, preload bridges, or Electron
+that plan before changing app launchers, Playwright sharing, preload bridges, or Electron
 `webPreferences`.

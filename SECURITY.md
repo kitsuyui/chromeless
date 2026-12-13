@@ -24,11 +24,13 @@ private channel is available.
 Please include:
 
 - The affected version or commit.
-- The affected surface, such as the Electron app, helper extension, app
-  creation flow, browser instance flow, update flow, or packaging flow.
+- The affected feature, such as app creation, profile isolation, session
+  restore, Playwright sharing, updates, or packaging.
 - Reproduction steps or a minimal proof of concept.
 - The expected impact.
-- Relevant macOS, browser, and extension environment details.
+- The macOS version and the version of Google Chrome or Chromium.
+
+Redact Playwright URLs, cookies, and other credentials from reports and attachments.
 
 The maintainer will acknowledge valid reports as soon as practical and will
 coordinate a fix, release, or advisory when needed.

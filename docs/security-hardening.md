@@ -1,30 +1,30 @@
 # Security Hardening Plan
 
-Generated apps launch Chrome or Chromium directly with an isolated profile. Chromeless
-does not install a helper extension, rewrite requests to Google Accounts, or copy native
-messaging host registrations from the user's regular browser. The browser handles sign-in,
-windows and session restore. Rebuild existing apps with **Update** to replace older launchers.
+Each generated app launches Google Chrome or Chromium with its own profile. The browser
+handles sign-in and session restore. The profile is separate from other Chromeless apps
+but remains accessible to processes running as the same macOS user.
 
 ## Active Boundaries
 
-| Boundary | Current surface | Risk | Hardening target |
-| --- | --- | --- | --- |
-| Main renderer window | `main-src/libs/windows/main.ts` creates the main window with `enableRemoteModule: true`, `contextIsolation: false`, and `nodeIntegration: true`. | Renderer compromise gets a larger Electron and Node.js surface than needed for normal UI actions. | Move renderer calls to a typed preload bridge, then switch to `contextIsolation: true` and `nodeIntegration: false`. |
-| Menubar renderer window | `main-src/libs/windows/main.ts` creates the menubar window with the same risky `webPreferences`. | The menubar path can drift from the main window if it is hardened separately without a shared contract. | Share the same preload contract as the main window, then harden both window types with the same defaults. |
-| Preload bridge | `main-src/libs/windows/preload-shared.ts` exposes `ipcRenderer` and `remote` globally. | A broad bridge makes it hard to review which renderer actions can reach the main process. | Replace global passthroughs with named, typed operations that match existing sender and listener channels. |
-| App automation | The edit dialog can configure session restore and start or stop CDP sharing through `app-automation`. The main process checks the window and its top-level local page, and matches the selected ID and name to an installed Chromium app; endpoints are copied to the clipboard rather than returned to the renderer. | CDP grants access to signed-in pages, and the clipboard remains accessible to local software. | Keep gateway access opt-in, loopback-only and per app; revoke sharing on request and test the sender, app selection and gateway ownership boundaries. |
+| Boundary | Current behavior | What to verify |
+| --- | --- | --- |
+| Electron windows | Both windows in `main-src/libs/windows/main.ts` enable context isolation and disable Node integration. The main window enables web security in production. The menu bar window always enables it. | Check both launch modes when changing window options or preload scripts. |
+| Preload bridge | `main-src/libs/windows/preload-shared.ts` exposes an allowlist of IPC channels and wrappers around selected `@electron/remote` methods. | Keep the allowlist narrow and move remaining remote calls to typed, feature-specific operations. |
+| Site icons | `get-website-icon-url` checks the sender and top-level local page. It accepts HTTP and HTTPS URLs and returns the icon URL to the caller. | Test invalid URLs, failed lookups, and a dialog closing or switching profiles before a response arrives. |
+| Playwright | `app-automation` checks the sender and top-level local page. The list receives shared app IDs. Per-app actions validate the installed app's ID and name. The main process copies the URL to the clipboard. | Keep sharing opt-in and loopback-only. Test that revoking a URL disconnects only that app's gateway clients. |
+
+A Playwright URL can expose every signed-in tab in its profile. Other local software can
+read the clipboard. Review the [gateway lifecycle](cdp.md#security-and-lifecycle) before
+changing how Chromeless starts, shares, or stops a browser.
 
 ## Migration Order
 
-1. Keep this boundary inventory current when a launcher, preload script, or `BrowserWindow`
-   option changes.
-2. Add a narrow renderer-to-main contract for one feature area at a time, starting with existing
-   sender and listener channels.
-3. Remove direct renderer use of `remote` and unrestricted `ipcRenderer` for that feature area.
-4. Switch the main window and menubar window to the hardened `webPreferences` only after the renderer
-   route is covered by the preload contract.
-5. Verify browser startup and opt-in session restore without relying on extensions or
-   modifying browser-managed session files.
+1. Update this inventory when a launcher, preload script, or window option changes.
+2. Replace one remote operation at a time with a typed preload method. Check the sending
+   window and validate the arguments in the main process.
+3. Remove unused channels once both windows use the new method.
+4. Verify browser startup and opt-in session restore without modifying browser-managed
+   session files.
 
 ## Verification
 
@@ -35,8 +35,8 @@ Use the smallest check that covers the changed boundary:
 - `bun run test` when a changed sender, listener, state transition, or helper function has unit
   coverage.
 - `bun run dist-dev` before changing packaged Electron behavior or launcher behavior.
-- Manual smoke testing for Google sign-in, browser instance restore, app creation, and the menubar
-  window whenever the relevant launcher or window boundary changes.
+- Manual checks for app creation, sign-in, session restore, Playwright sharing, and the menu bar
+  window when the relevant launcher or window boundary changes. Use test accounts only.
 
 ## Non-goals
 

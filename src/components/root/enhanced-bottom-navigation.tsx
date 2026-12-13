@@ -2,9 +2,9 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
+import AppsIcon from '@mui/icons-material/Apps';
 import PublicIcon from '@mui/icons-material/Public';
 import SettingsIcon from '@mui/icons-material/Settings';
-import SystemUpdateIcon from '@mui/icons-material/SystemUpdate';
 import Badge from '@mui/material/Badge';
 import BottomNavigation from '@mui/material/BottomNavigation';
 import BottomNavigationAction from '@mui/material/BottomNavigationAction';
@@ -48,26 +48,26 @@ const EnhancedBottomNavigation = ({ classes, appBadgeCount }) => {
         classes={{ root: classes.bottomNavigation }}
       >
         <BottomNavigationAction
-          label="Browsers"
-          icon={<PublicIcon />}
-          value={ROUTE_BROWSERS}
+          label="All apps"
+          icon={
+            appBadgeCount > 0 ? (
+              <Badge color="secondary" badgeContent={appBadgeCount}>
+                <AppsIcon />
+              </Badge>
+            ) : (
+              <AppsIcon />
+            )
+          }
+          value={ROUTE_INSTALLED}
           classes={{
             root: classes.bottomNavigationActionRoot,
             label: classes.bottomNavigationActionLabel,
           }}
         />
         <BottomNavigationAction
-          label="Installed"
-          icon={
-            appBadgeCount > 0 ? (
-              <Badge color="secondary" badgeContent={appBadgeCount}>
-                <SystemUpdateIcon />
-              </Badge>
-            ) : (
-              <SystemUpdateIcon />
-            )
-          }
-          value={ROUTE_INSTALLED}
+          label="Browsers"
+          icon={<PublicIcon />}
+          value={ROUTE_BROWSERS}
           classes={{
             root: classes.bottomNavigationActionRoot,
             label: classes.bottomNavigationActionLabel,

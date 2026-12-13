@@ -6,7 +6,6 @@ export {
   close,
   create,
   getIconFromInternet,
-  getWebsiteIconUrlAsync,
   open,
   updateForm,
 } from './action-creators';

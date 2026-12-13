@@ -10,7 +10,7 @@ import {
 } from '../../../constants/actions';
 import {
   close,
-  getWebsiteIconUrlAsync,
+  getIconFromInternet,
   open,
   save,
   updateForm,
@@ -65,23 +65,26 @@ describe('dialog-edit-app action creators', () => {
     });
   });
 
-  it('rejects a failed website icon lookup response from the main process', async () => {
-    const ipcRenderer = {
-      once: vi.fn((_: string, listener: (event: unknown, response: unknown) => void) =>
-        listener(undefined, { failed: true }),
-      ),
-      send: vi.fn(),
-    };
-    vi.stubGlobal('window', { ipcRenderer });
-
-    await expect(getWebsiteIconUrlAsync('https://example.com')).rejects.toThrow(
-      'Website icon lookup failed.',
+  it('replaces the local icon only in the form that requested the site icon', async () => {
+    const invoke = vi.fn().mockResolvedValue('https://example.com/icon.png');
+    vi.stubGlobal('window', { ipcRenderer: { invoke } });
+    const dialog = { open: true, form: { url: 'https://example.com', icon: 'old.png' } };
+    const state = { dialogEditApp: dialog };
+    const dispatch = vi.fn();
+    await getIconFromInternet()(dispatch, () => state);
+    expect(invoke).toHaveBeenCalledWith('get-website-icon-url', dialog.form.url);
+    expect(dispatch).toHaveBeenCalledWith({
+      type: DIALOG_EDIT_APP_FORM_UPDATE,
+      changes: { icon: null, internetIcon: 'https://example.com/icon.png' },
+    });
+    dispatch.mockClear();
+    const pending = getIconFromInternet()(dispatch, () => state);
+    dialog.form = { ...dialog.form };
+    await pending;
+    expect(dispatch).not.toHaveBeenCalledWith(
+      expect.objectContaining({ type: DIALOG_EDIT_APP_FORM_UPDATE }),
     );
-    expect(ipcRenderer.send).toHaveBeenCalledWith(
-      'request-get-website-icon-url',
-      expect.any(String),
-      'https://example.com',
-    );
+    vi.unstubAllGlobals();
   });
 
   it('merges option updates into the current form options', () => {

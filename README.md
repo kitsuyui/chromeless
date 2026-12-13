@@ -6,55 +6,54 @@
 [![Lint suppression](https://raw.githubusercontent.com/kitsuyui/chromeless/gh-counter-assets/badges/lint-suppression.svg)](https://github.com/kitsuyui/chromeless/search?q=%28eslint-disable+OR+biome-ignore%29&type=code)
 [![Electron webPreferences](https://raw.githubusercontent.com/kitsuyui/chromeless/gh-counter-assets/badges/electron-web-preferences-risk.svg)](https://github.com/kitsuyui/chromeless/search?q=%28nodeIntegration%3A+true+OR+contextIsolation%3A+false%29&type=code)
 
-|macOS|
-|---|
-|[![macOS](https://github.com/kitsuyui/chromeless/workflows/macOS/badge.svg)](https://github.com/kitsuyui/chromeless/actions?query=workflow:%22macOS%22)|
+[![macOS](https://github.com/kitsuyui/chromeless/actions/workflows/macos.yml/badge.svg)](https://github.com/kitsuyui/chromeless/actions/workflows/macos.yml)
 
-## Fork
-This project is a maintained fork of [webcatalog/chromeless](https://github.com/webcatalog/chromeless), which is no longer actively developed upstream.
+**Chromeless** turns websites into macOS apps using **Google Chrome** or **Chromium**.
+Each app has its own profile, cookies, and site data. Stay signed in to multiple accounts
+on the same site and choose which one to share with an AI agent through Playwright.
 
-## Introduction
-**Chromeless** turns websites into macOS apps. Install **Google Chrome** (stable) or
-**Chromium** in `/Applications` or `~/Applications`. Each app has its own profile, separate
-from your everyday browser and your other Chromeless apps.
+The two mail apps below open the same site. Only **Mail · Work** has a Playwright URL.
 
-Choose **Standard** for a site in its own window or **Tabbed** to keep the address bar and
-tabs. A **Browser Instance** always uses tabs and can start without a specific website.
+![All apps with only Mail · Work shared](build-resources/demos/screenshot-chromeless-app.png)
+
+## Getting started
+
+Install Google Chrome (stable) or Chromium in `/Applications` or `~/Applications`.
+[Build and run Chromeless from source](#development) on macOS.
+
+1. In **All apps**, choose **New site app** for a specific URL or **New browser** for
+   a separate tabbed browser with no starting URL.
+2. Give the profile a distinct name, such as *Mail · Work*. For a site app, enter its URL.
+   Select **Continue**.
+3. Choose your browser. Site apps can use **Standard** for a window without an address bar
+   or tabs, or **Tabbed** to keep both. Choose **Install**.
+4. Choose **Open** to use the app yourself. To let an agent work in the same window,
+   follow the [Playwright steps](#hand-off-a-task-to-an-ai-agent) below.
+
+Search by name or site in **All apps**. **Browsers** shows only apps without a starting URL.
+Use **Preferences → New app defaults** to set the default browser and site window mode.
+To add a second account, choose **⋮ → Clone**, give the copy a new name and sign in again.
+The new profile starts without the original account's cookies.
 
 ### Minimal browser UI
 
 Leave **Minimal browser UI** on when choosing a browser to reduce distractions. Chromeless
 always skips the first-run tour. Minimal UI also asks the browser to skip default-browser
-prompts, suppress What's New, and
-disable the [Lens overlay](https://github.com/chromium/chromium/blob/main/components/lens/lens_features.cc).
+prompts, suppress What's New, and disable the
+[Lens overlay](https://github.com/chromium/chromium/blob/main/components/lens/lens_features.cc).
 It also hides the [Lens and AI Mode shortcuts](https://github.com/chromium/chromium/blob/main/components/omnibox/browser/omnibox_pref_names.h)
 in the address bar of the app's default profile. Browser versions and policies can affect
 which settings take effect. Websites can still show their own Lens or AI features.
 
-To change this later, quit the generated app, then choose **More Options → Edit** in
+To change this later, quit the generated app, then choose **⋮ → Edit** in
 Chromeless, toggle **Minimal browser UI**, and click **Save**. Turning it off removes the
 extra launch flags and restores the previous shortcut settings. Session restore and
 Playwright sharing have separate controls.
 
-- For an older Chrome or Chromium app, **Update** applies the new launcher with minimal UI
-  enabled by default. You can turn it off in **Edit** before updating.
-- Apps created with other browsers can still be opened, cloned, or uninstalled. **Clone**
-  creates a separate app with a fresh profile. Choose Chrome or Chromium and sign in again.
-  Chromeless skips these older browsers during updates. Uninstalling one removes only
-  its app bundle and leaves its browser data in place.
+## Hand off a task to an AI agent
 
-Updating also removes the old helper extension. Chrome and Chromium manage sign-in and
-session restore directly. Chromeless leaves the browser’s user agent and native messaging
-hosts alone. Existing per-app profiles under `Chromeless/ChromiumProfiles` stay in place.
-Chromeless no longer imports profiles from `~/.chromeless/chromium-data` or changes
-ownership of shared installation folders. Choose a writable install location in
-**Preferences** if an older shared folder is read-only.
-
-### Keep accounts separate and hand off a task to an AI agent
-
-You can stay signed in to several accounts on the same site by creating a separate Chromeless
-app for each one. Each app has its own browser profile, cookies, and site data. For example,
-you can ask an AI agent to summarize open pull requests using just your work GitHub account.
+For example, you can ask an agent to summarize open pull requests using your work
+GitHub account while keeping your personal and test accounts separate.
 
 ```mermaid
 flowchart TB
@@ -72,59 +71,41 @@ flowchart TB
     class Work selected
 ```
 
-In Chromeless, choose **Open for Playwright & Copy URL** for the work app. Sign in and
-complete any two-factor authentication yourself. When you're ready, connect the agent's
-Playwright client using the work app's URL. You can follow along in the same window and
-choose **Stop Sharing** to disconnect the agent.
+1. If the app is already open normally, quit it. In **All apps**, choose **Playwright**
+   beside the app you want to share. Check its name and site.
+2. Choose **Open for Playwright & copy URL**. Sign in and complete any two-factor
+   authentication yourself before giving the URL to a trusted agent.
+3. Have the agent connect with `chromium.connectOverCDP()` and use the existing browser
+   context. You can follow along in the same window.
+4. Choose **Shared → Stop sharing** to revoke the URL and disconnect gateway clients.
+   Quit the app to close its debugging port.
 
-Treat the URL like a password. See [Playwright handoff](docs/cdp.md) for setup, optional
-session restore across restarts, and the limits of profile separation.
+**Treat the URL like a password.** It grants control of all tabs and signed-in accounts in
+that profile. **Shared** means the gateway has a URL for the app. It does not indicate
+whether a client is connected.
 
-### Screenshots
+![Playwright controls for Mail · Work](build-resources/demos/screenshot-chromeless-playwright.png)
 
-![Chromeless for Mac](build-resources/demos/screenshot-chromeless-app.png)
-![Chromeless for Mac - App Mode](build-resources/demos/screenshot-chromeless-youtube.png)
-![Chromeless for Mac - Browser Instance Mode](build-resources/demos/screenshot-chromeless-browser-instance.png)
-
-
----
-
-## Installation
-
-No pre-built binaries are currently available for this fork. To run Chromeless, build from source using the steps in the [Development](#development) section below.
-
----
-
-## Source Code
-On the other hand, **the source code is freely available** for use, modification and distribution under the permissions, limitations and conditions listed in the [Mozilla Public License 2.0](LICENSE).
-
----
+**Restore session after closing** is optional and independent of sharing. It can restore
+session cookies when the app reopens, subject to the site's sign-in rules. See the
+[Playwright guide](docs/cdp.md) for session restore, the local gateway, and example code.
 
 ## Development
-Requirements:
 
-- macOS
-- Node.js 24.11.1 or newer
-- Bun 1.3.13
+Use macOS, Node.js 24.11.1 or newer, and Bun 1.3.13.
 
-Run:
-```bash
-# clone the project:
+```sh
 git clone https://github.com/kitsuyui/chromeless.git
 cd chromeless
-
-# install the dependencies
 bun install
-
-# run the app
 bun run start
-
-# run tests with coverage
-bun run test
-
-# Build for production
-bun run dist
 ```
 
-See [Maintenance Strategy](docs/maintenance.md) for the current quality gates and refactoring
-policy.
+Run `bun run test` for unit and gateway tests, `bun run build` for the renderer and Electron
+bundles, or `bun run dist-dev` for an unsigned macOS build. See the
+[maintenance guide](docs/maintenance.md) for other checks.
+
+## License
+
+Chromeless is a maintained fork of [webcatalog/chromeless](https://github.com/webcatalog/chromeless)
+under the [Mozilla Public License 2.0](LICENSE).

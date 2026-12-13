@@ -17,12 +17,18 @@ export const createAutomationInvoker =
     if (!trusted || trusted !== event.sender || !isTrustedFrame(event)) {
       throw new Error('Untrusted window');
     }
-    if (!['status', 'set-restore', 'start', 'stop'].includes(action)) {
-      throw new Error('Unsupported automation action');
+    switch (action) {
+      case 'shared-ids':
+        return getController().sharedIds();
+      case 'status':
+        return getController().status(selection);
+      case 'set-restore':
+        return getController().setRestore(selection, enabled);
+      case 'start':
+        return getController().start(selection);
+      case 'stop':
+        return getController().stop(selection);
+      default:
+        throw new Error('Unsupported automation action');
     }
-    const controller = getController();
-    if (action === 'status') return controller.status(selection);
-    if (action === 'set-restore') return controller.setRestore(selection, enabled);
-    if (action === 'start') return controller.start(selection);
-    return controller.stop(selection);
   };

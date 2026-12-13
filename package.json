@@ -1,7 +1,7 @@
 {
   "name": "chromeless",
   "productName": "Chromeless",
-  "description": "Turn Any Websites into Site-specific Browsers",
+  "description": "Create isolated macOS apps with Google Chrome or Chromium and share selected profiles with Playwright.",
   "version": "4.6.0",
   "scriptVersion": "2.16.0",
   "engines": {

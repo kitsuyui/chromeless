@@ -1,18 +1,16 @@
 /* This Source Code Form is subject to the terms of the Mozilla Public
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
-/* eslint-disable jsx-a11y/anchor-is-valid */
 
 import Button from '@mui/material/Button';
 import Dialog from '@mui/material/Dialog';
 import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
-import Grid from '@mui/material/Grid';
+import DialogTitle from '@mui/material/DialogTitle';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import PropTypes from 'prop-types';
 import React from 'react';
-import defaultIcon from '../../assets/default-icon.png';
 import connectComponent from '../../helpers/connect-component';
 import {
   close,
@@ -20,41 +18,10 @@ import {
   getIconFromInternet,
   updateForm,
 } from '../../state/dialog-create-custom-app/actions';
-import EnhancedDialogTitle from '../shared/enhanced-dialog-title';
-import { getAppIconPath, selectLocalImage } from './app-icon';
-
-const styles = (theme) => ({
-  grid: {
-    marginTop: theme.spacing(1),
-  },
-  iconContainer: {
-    height: 96,
-    width: 96,
-    backgroundColor: theme.palette.common.minBlack,
-  },
-  icon: {
-    height: 96,
-    width: 96,
-  },
-  dialogActions: {
-    borderTop: `1px solid ${theme.palette.divider}`,
-    margin: 0,
-    padding: theme.spacing(1),
-  },
-  buttonBot: {
-    marginTop: theme.spacing(1),
-  },
-  caption: {
-    display: 'block',
-  },
-  link: {
-    cursor: 'pointer',
-  },
-});
+import { IconPicker } from './icon-picker';
 
 const DialogCreateCustomApp = (props) => {
   const {
-    classes,
     downloadingIcon,
     icon,
     internetIcon,
@@ -70,87 +37,54 @@ const DialogCreateCustomApp = (props) => {
     urlError,
   } = props;
 
-  const iconPath = getAppIconPath({ defaultIcon, icon, internetIcon });
-
   return (
-    <Dialog fullWidth maxWidth="sm" onClose={onClose} open={open}>
-      <EnhancedDialogTitle onClose={onClose}>
-        {urlDisabled ? 'Add Browser Instance' : 'Create Custom App'}
-      </EnhancedDialogTitle>
+    <Dialog fullWidth maxWidth="xs" onClose={onClose} open={open}>
+      <DialogTitle>{urlDisabled ? 'New browser' : 'New site app'}</DialogTitle>
       <DialogContent>
+        <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+          {urlDisabled ? 'Open any site with tabs.' : 'Start at a specific website.'} Use a name
+          like “Mail · Work” to identify this separate profile.
+        </Typography>
         <TextField
+          autoFocus
+          size="small"
           fullWidth
           id="name"
           label="Name"
           helperText={nameError}
-          margin="dense"
+          margin="normal"
           onChange={(e) => onUpdateForm({ name: e.target.value })}
           value={name}
           error={Boolean(nameError)}
-          variant="outlined"
         />
         {!urlDisabled && (
           <TextField
             fullWidth
             id="url"
+            size="small"
             label="URL"
             helperText={urlError}
             margin="dense"
             onChange={(e) => onUpdateForm({ url: e.target.value })}
-            value={urlDisabled ? 'No URL specified.' : url}
-            disabled={urlDisabled}
+            value={url}
             error={Boolean(urlError)}
             variant="outlined"
           />
         )}
-        <Grid container spacing={1} className={classes.grid}>
-          <Grid item xs={12} sm="auto">
-            <div className={classes.iconContainer}>
-              <img src={iconPath} alt={name} className={classes.icon} />
-            </div>
-          </Grid>
-          <Grid item xs={12} sm="auto">
-            <Button
-              variant="outlined"
-              size="small"
-              onClick={() => {
-                selectLocalImage({
-                  onSelect: (nextIcon) => onUpdateForm({ icon: nextIcon }),
-                  showOpenDialog: (options) => window.remote.dialog.showOpenDialog(options),
-                });
-              }}
-              disabled={downloadingIcon}
-            >
-              Select Local Image...
-            </Button>
-            <Typography variant="caption" className={classes.caption}>
-              PNG, JPEG, GIF, TIFF or BMP.
-            </Typography>
-            <Button
-              variant="outlined"
-              size="small"
-              className={classes.buttonBot}
-              disabled={Boolean(!url || urlError || urlDisabled || downloadingIcon)}
-              onClick={() => onGetIconFromInternet()}
-            >
-              {downloadingIcon ? 'Downloading...' : 'Download Icon from URL'}
-            </Button>
-            <br />
-            <Button
-              variant="outlined"
-              size="small"
-              className={classes.buttonBot}
-              disabled={!(icon || internetIcon) || downloadingIcon}
-              onClick={() => onUpdateForm({ icon: null, internetIcon: null })}
-            >
-              Reset to Default
-            </Button>
-          </Grid>
-        </Grid>
+        <IconPicker
+          icon={icon}
+          internetIcon={internetIcon}
+          downloadingIcon={downloadingIcon}
+          url={url}
+          urlDisabled={urlDisabled}
+          urlError={urlError}
+          onGetIconFromInternet={onGetIconFromInternet}
+          onUpdateForm={onUpdateForm}
+        />
       </DialogContent>
-      <DialogActions className={classes.dialogActions}>
+      <DialogActions sx={{ px: 2, pb: 2 }}>
         <Button onClick={onClose}>Cancel</Button>
-        <Button color="primary" onClick={onCreate}>
+        <Button variant="contained" onClick={onCreate} disabled={downloadingIcon}>
           Continue
         </Button>
       </DialogActions>
@@ -168,7 +102,6 @@ DialogCreateCustomApp.defaultProps = {
 };
 
 DialogCreateCustomApp.propTypes = {
-  classes: PropTypes.object.isRequired,
   downloadingIcon: PropTypes.bool.isRequired,
   icon: PropTypes.string,
   internetIcon: PropTypes.string,
@@ -211,4 +144,4 @@ const actionCreators = {
   updateForm,
 };
 
-export default connectComponent(DialogCreateCustomApp, mapStateToProps, actionCreators, styles);
+export default connectComponent(DialogCreateCustomApp, mapStateToProps, actionCreators);

@@ -6,10 +6,6 @@ import { isSupportedEngine } from '../../../src/constants/supported-engines';
 const { app, dialog, ipcMain, nativeTheme, shell } = require('electron');
 const { autoUpdater } = require('electron-updater');
 
-const sendToAllWindows = require('./send-to-all-windows');
-const getWebsiteIconUrlAsyncModule = require('../network/get-website-icon-url-async');
-const getWebsiteIconUrlAsync = getWebsiteIconUrlAsyncModule.default || getWebsiteIconUrlAsyncModule;
-
 const openApp = require('../app-management/open-app');
 const installAppAsync = require('../app-management/install-app-async');
 const uninstallAppAsync = require('../app-management/uninstall-app-async');
@@ -238,19 +234,6 @@ const loadListeners = () => {
       },
       isSilent,
     );
-  });
-
-  // to be replaced with invoke (electron 7+)
-  // https://electronjs.org/docs/api/ipc-renderer#ipcrendererinvokechannel-args
-  ipcMain.on('request-get-website-icon-url', (e, id, url) => {
-    getWebsiteIconUrlAsync(url)
-      .then((iconUrl) => {
-        sendToAllWindows(id, { iconUrl });
-      })
-      .catch((err) => {
-        console.error(err); // eslint-disable-line no-console
-        sendToAllWindows(id, { failed: true });
-      });
   });
 
   // Native Theme

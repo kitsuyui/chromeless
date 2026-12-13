@@ -5,7 +5,6 @@
 export {
   close,
   getIconFromInternet,
-  getWebsiteIconUrlAsync,
   open,
   save,
   updateForm,

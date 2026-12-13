@@ -12,6 +12,7 @@ import validate from '../../../helpers/validate';
 import { requestShowMessageBox } from '../../../senders';
 import { isNameExisted } from '../../app-management/utils';
 import { open as openDialogChooseEngine } from '../../dialog-choose-engine/actions';
+import { siteIconAction } from '../../site-icon';
 import {
   buildCreateCustomAppSubmission,
   getCreateCustomAppValidationRules,
@@ -21,88 +22,13 @@ export const close = () => ({
   type: DIALOG_CREATE_CUSTOM_APP_CLOSE,
 });
 
-type WebsiteIconLookupResponse = {
-  failed?: boolean;
-  iconUrl?: string;
-};
+export const open = (form) => ({ type: DIALOG_CREATE_CUSTOM_APP_OPEN, form });
 
-// to be replaced with invoke (electron 7+)
-// https://electronjs.org/docs/api/ipc-renderer#ipcrendererinvokechannel-args
-// attempt to get icon from manifest, favicon, etc of the URL first
-export const getWebsiteIconUrlAsync = (url, _name = null) =>
-  new Promise((resolve, reject) => {
-    try {
-      const id = crypto.randomUUID();
-      window.ipcRenderer.once(id, (e, response: WebsiteIconLookupResponse) => {
-        if (response.failed) {
-          reject(new Error('Website icon lookup failed.'));
-          return;
-        }
-        resolve(response.iconUrl);
-      });
-      window.ipcRenderer.send('request-get-website-icon-url', id, url);
-    } catch (err) {
-      reject(err);
-    }
-  });
-
-let requestCount = 0;
-
-export const open = (form) => {
-  requestCount = 0;
-  return { type: DIALOG_CREATE_CUSTOM_APP_OPEN, form };
-};
-
-export const getIconFromInternet = () => (dispatch, getState) => {
-  const {
-    form: { name, url, urlDisabled, urlError },
-  } = getState().dialogCreateCustomApp;
-  if (!url || urlDisabled || urlError) return;
-
-  dispatch({
-    type: DIALOG_CREATE_CUSTOM_APP_DOWNLOADING_ICON_UPDATE,
-    downloadingIcon: true,
-  });
-  requestCount += 1;
-
-  getWebsiteIconUrlAsync(url, name)
-    .then((iconUrl) => {
-      const { form } = getState().dialogCreateCustomApp;
-      if (form.url === url) {
-        const changes = { internetIcon: iconUrl || form.internetIcon };
-        dispatch({
-          type: DIALOG_CREATE_CUSTOM_APP_FORM_UPDATE,
-          changes,
-        });
-      }
-
-      if (!iconUrl) {
-        return window.remote.dialog.showMessageBox(window.remote.getCurrentWindow(), {
-          message: 'Unable to find a suitable icon from the URL.',
-          buttons: ['OK'],
-          cancelId: 0,
-          defaultId: 0,
-        });
-      }
-
-      return null;
-    })
-    .catch(() =>
-      window.remote.dialog.showMessageBox(window.remote.getCurrentWindow(), {
-        message: 'Unable to retrieve an icon from the URL. Please try again.',
-        buttons: ['OK'],
-        cancelId: 0,
-        defaultId: 0,
-      }),
-    )
-    .then(() => {
-      requestCount -= 1;
-      dispatch({
-        type: DIALOG_CREATE_CUSTOM_APP_DOWNLOADING_ICON_UPDATE,
-        downloadingIcon: requestCount > 0,
-      });
-    });
-};
+export const getIconFromInternet = siteIconAction(
+  'dialogCreateCustomApp',
+  DIALOG_CREATE_CUSTOM_APP_DOWNLOADING_ICON_UPDATE,
+  DIALOG_CREATE_CUSTOM_APP_FORM_UPDATE,
+);
 
 export const updateForm = (changes) => (dispatch, getState) => {
   const { urlDisabled } = getState().dialogCreateCustomApp.form;

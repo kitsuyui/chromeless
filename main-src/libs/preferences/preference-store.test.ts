@@ -20,7 +20,7 @@ describe('preference store contracts', () => {
     expect(getDefaultInstallationPath()).toBe('~/Applications/Chromeless Apps');
     expect(createDefaultPreferences({ hasPrereleaseVersion: true })).toMatchObject({
       allowPrerelease: true,
-      defaultHome: 'browsers',
+      defaultHome: 'installed',
       installationPath: '~/Applications/Chromeless Apps',
       preferredEngine: 'chrome',
       requireAdmin: false,

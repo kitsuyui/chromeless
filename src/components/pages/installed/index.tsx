@@ -2,207 +2,229 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-import GetAppIcon from '@mui/icons-material/GetApp';
+import AddIcon from '@mui/icons-material/Add';
+import LanguageIcon from '@mui/icons-material/Language';
 import SearchIcon from '@mui/icons-material/Search';
-
+import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
 import CircularProgress from '@mui/material/CircularProgress';
-import Divider from '@mui/material/Divider';
 import Typography from '@mui/material/Typography';
-import PropTypes from 'prop-types';
-import type React from 'react';
-import { useEffect, useRef, useState } from 'react';
-
-import { Grid } from 'react-window';
-
-import connectComponent from '../../../helpers/connect-component';
-import { updateScrollOffset } from '../../../state/installed/actions';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
+import { List, type ListImperativeAPI, type RowComponentProps } from 'react-window';
+import { ROUTE_INSTALLED } from '../../../constants/routes';
+import { useNavigation } from '../../../contexts/navigation';
+import { getSharedAppIds } from '../../../invokers';
+import type store from '../../../state';
+import type { RootState } from '../../../state';
+import { getBrowserInstanceAppIds } from '../../../state/app-management/selectors';
+import { updateScrollOffset as saveBrowserScroll } from '../../../state/browsers/actions';
+import { open as openCreate } from '../../../state/dialog-create-custom-app/actions';
+import { updateScrollOffset as saveAppScroll, updateQuery } from '../../../state/installed/actions';
+import { AppAutomation, type AutomationApp } from '../../dialogs/app-automation';
 import AppCard from '../../shared/app-card';
-import EmptyState from '../../shared/empty-state';
-import DefinedAppBar from './defined-app-bar';
+import EnhancedAppBar from '../../shared/enhanced-app-bar';
+import SearchBox from './search-box';
 import Toolbar from './toolbar';
 
-const UntypedGrid = Grid as unknown as React.ComponentType<Record<string, unknown>>;
+type RowData = {
+  ids: string[];
+  shared: Set<string> | null;
+  onManage: (app: AutomationApp) => void;
+};
 
-const styles = (theme) => ({
-  root: {
-    height: '100%',
-    display: 'flex',
-    flexDirection: 'column',
-    overflow: 'hidden',
-  },
-  scrollContainer: {
-    flex: 1,
-  },
-  statusText: {
-    marginRight: theme.spacing(1),
-  },
-  actionButton: {
-    marginLeft: theme.spacing(1),
-  },
-  cardContainer: {
-    display: 'flex',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  centeringCircularProgress: {
-    height: '100%',
-    width: '100%',
-    display: 'flex',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  fixedSizeGrid: {
-    overflowX: 'hidden !important',
-  },
-});
-
-const Installed = ({
-  activeQuery,
-  appIds,
-  classes,
-  isSearching,
-  onUpdateScrollOffset,
-  scanning,
-  scrollOffset,
-}) => {
-  const [innerHeight, updateInnerHeight] = useState(window.innerHeight);
-  const [innerWidth, updateInnerWidth] = useState(window.innerWidth);
-  const gridRef = useRef(null);
-
-  useEffect(() => {
-    const updateWindowSize = () => {
-      updateInnerHeight(window.innerHeight);
-      updateInnerWidth(window.innerWidth);
-    };
-    window.addEventListener('resize', updateWindowSize);
-    return () => {
-      window.removeEventListener('resize', updateWindowSize);
-    };
-  }, []);
-
-  useEffect(
-    () => () => {
-      if (gridRef.current && gridRef.current.element) {
-        onUpdateScrollOffset(gridRef.current.element.scrollTop);
-      }
-    },
-    [gridRef, onUpdateScrollOffset],
-  );
-
-  useEffect(() => {
-    if (gridRef.current && gridRef.current.element) {
-      gridRef.current.element.scrollTop = scrollOffset;
-    }
-  }, [scrollOffset]);
-
-  const renderContent = () => {
-    if (scanning || isSearching) {
-      return (
-        <div className={classes.centeringCircularProgress}>
-          <CircularProgress size={28} />
-        </div>
-      );
-    }
-
-    if (appIds.length > 0) {
-      const rowHeight = 158 + 16;
-      const innerWidthMinurScrollbar = innerWidth - 10;
-      const columnCount = Math.floor(innerWidthMinurScrollbar / 184);
-      const rowCount = Math.ceil(appIds.length / columnCount);
-      const columnWidth = Math.floor(innerWidthMinurScrollbar / columnCount);
-      // total window height - (searchbox: 40, toolbar: 36, bottom nav: 40)
-      const scrollHeight = innerHeight - 116;
-      const Cell = ({ ariaAttributes, columnIndex, rowIndex, style }) => {
-        const index = rowIndex * columnCount + columnIndex;
-
-        if (index >= appIds.length) return <div {...ariaAttributes} style={style} />;
-
-        const appId = appIds[index];
-        return (
-          <div {...ariaAttributes} className={classes.cardContainer} style={style}>
-            <AppCard key={appId} id={appId} />
-          </div>
-        );
-      };
-      Cell.propTypes = {
-        ariaAttributes: PropTypes.object.isRequired,
-        columnIndex: PropTypes.number.isRequired,
-        rowIndex: PropTypes.number.isRequired,
-        style: PropTypes.object.isRequired,
-      };
-
-      return (
-        <UntypedGrid
-          cellComponent={Cell}
-          cellProps={{}}
-          columnCount={columnCount}
-          columnWidth={columnWidth}
-          height={scrollHeight}
-          rowCount={rowCount}
-          rowHeight={rowHeight}
-          width={innerWidth}
-          gridRef={gridRef}
-          className={classes.fixedSizeGrid}
-        />
-      );
-    }
-
-    if (activeQuery) {
-      return (
-        <EmptyState icon={SearchIcon} title="No Matching Results">
-          <Typography variant="subtitle1" align="center">
-            Your search -&nbsp;
-            <b>{activeQuery}</b>
-            &nbsp;- did not match any installed apps or browser instances.
-          </Typography>
-        </EmptyState>
-      );
-    }
-
-    return (
-      <EmptyState icon={GetAppIcon} title="No Installed Apps or Browser Instances">
-        Your installed apps and browser instances on this machine will show up here.
-      </EmptyState>
-    );
-  };
-
+const AppRow = ({
+  ariaAttributes,
+  index,
+  style,
+  ids,
+  shared,
+  onManage,
+}: RowComponentProps<RowData>) => {
+  const id = ids[index];
   return (
-    <div className={classes.root}>
-      <DefinedAppBar />
-      <div className={classes.scrollContainer}>
-        <Toolbar />
-        <Divider />
-        {renderContent()}
-      </div>
+    <div {...ariaAttributes} style={style}>
+      <AppCard key={id} id={id} shared={shared?.has(id)} onManage={onManage} />
     </div>
   );
 };
 
-Installed.defaultProps = {
-  activeQuery: '',
-  isSearching: false,
+// One read per library, including changes made by the CLI. Never request a URL here.
+const useSharedApps = () => {
+  const [shared, setShared] = useState<Set<string> | null>(null);
+  const generation = useRef(0);
+  const refresh = useCallback(async () => {
+    const current = ++generation.current;
+    try {
+      const ids = await getSharedAppIds();
+      if (current === generation.current) setShared(new Set(ids));
+    } catch {
+      if (current === generation.current) setShared(null);
+    }
+  }, []);
+  useEffect(() => {
+    void refresh();
+    const timer = window.setInterval(() => {
+      if (document.hasFocus()) void refresh();
+    }, 5000);
+    window.addEventListener('focus', refresh);
+    return () => {
+      generation.current++;
+      window.clearInterval(timer);
+      window.removeEventListener('focus', refresh);
+    };
+  }, [refresh]);
+  return { shared, refresh };
 };
 
-Installed.propTypes = {
-  activeQuery: PropTypes.string,
-  appIds: PropTypes.arrayOf(PropTypes.string).isRequired,
-  classes: PropTypes.object.isRequired,
-  isSearching: PropTypes.bool,
-  onUpdateScrollOffset: PropTypes.func.isRequired,
-  scanning: PropTypes.bool.isRequired,
-  scrollOffset: PropTypes.number.isRequired,
+const allAppIds = (state: RootState) =>
+  state.installed.filteredSortedAppIds ?? state.appManagement.sortedAppIds;
+
+const EmptyLibrary = ({
+  activeQuery,
+  browsersOnly,
+}: {
+  activeQuery: string;
+  browsersOnly: boolean;
+}) => {
+  const dispatch = useDispatch<typeof store.dispatch>();
+  return (
+    <Box
+      sx={{
+        height: '100%',
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: 1,
+        textAlign: 'center',
+      }}
+    >
+      {activeQuery ? (
+        <SearchIcon color="action" fontSize="large" />
+      ) : (
+        <LanguageIcon color="primary" fontSize="large" />
+      )}
+      <Typography variant="h6">
+        {activeQuery ? 'No matches' : browsersOnly ? 'No browsers yet' : 'Create your first app'}
+      </Typography>
+      <Typography variant="body2" color="text.secondary" sx={{ maxWidth: 390 }}>
+        {activeQuery
+          ? 'Try a different name or site.'
+          : 'Use a site app for one website or a browser for several sites. Name it after the account you plan to use.'}
+      </Typography>
+      {activeQuery && <Button onClick={() => dispatch(updateQuery(''))}>Clear search</Button>}
+    </Box>
+  );
 };
 
-const mapStateToProps = (state) => ({
-  activeQuery: state.installed.activeQuery,
-  appIds: state.installed.filteredSortedAppIds || state.appManagement.sortedAppIds,
-  isSearching: state.installed.isSearching,
-  scanning: state.appManagement.scanning,
-  scrollOffset: state.installed.scrollOffset,
-});
+const AppLibrary = ({ browsersOnly }: { browsersOnly: boolean }) => {
+  const dispatch = useDispatch<typeof store.dispatch>();
+  const { changeRoute } = useNavigation();
+  const ids = useSelector<RootState, string[]>(browsersOnly ? getBrowserInstanceAppIds : allAppIds);
+  const scanning = useSelector((state: RootState) => state.appManagement.scanning);
+  const { activeQuery, query, isSearching } = useSelector((state: RootState) => state.installed);
+  const offset = useSelector((state: RootState) =>
+    browsersOnly ? state.browsers.scrollOffset : state.installed.scrollOffset,
+  );
+  const { shared, refresh } = useSharedApps();
+  const [selected, setSelected] = useState<AutomationApp | null>(null);
+  const list = useRef<ListImperativeAPI>(null);
+  const scrollTop = useRef(offset);
+  const loading = scanning || isSearching;
+  const hasRows = ids.length > 0;
 
-const actionCreators = {
-  updateScrollOffset,
+  useLayoutEffect(() => {
+    const element = list.current?.element;
+    if (element) element.scrollTop = scrollTop.current;
+  }, [loading, hasRows]);
+  useEffect(
+    () => () => {
+      dispatch((browsersOnly ? saveBrowserScroll : saveAppScroll)(scrollTop.current));
+    },
+    [browsersOnly, dispatch],
+  );
+
+  const create = (urlDisabled: boolean) => {
+    if (browsersOnly && !urlDisabled) changeRoute(ROUTE_INSTALLED);
+    if (query) dispatch(updateQuery(''));
+    dispatch(openCreate({ urlDisabled }));
+  };
+
+  return (
+    <Box sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
+      <EnhancedAppBar
+        center={
+          <Box sx={{ maxWidth: 440, mx: 'auto', display: 'flex' }}>
+            <SearchBox />
+          </Box>
+        }
+      />
+      <Box
+        sx={{
+          display: 'flex',
+          flexDirection: 'column',
+          minHeight: 0,
+          flex: 1,
+          px: 2.5,
+          pb: 2,
+          width: '100%',
+          maxWidth: 1080,
+          mx: 'auto',
+          boxSizing: 'border-box',
+        }}
+      >
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, pt: 2.5, pb: 0.5 }}>
+          <Typography variant="h5" component="h1" sx={{ flex: 1, fontWeight: 600 }}>
+            {browsersOnly ? 'Browsers' : 'All apps'}
+          </Typography>
+          <Button variant="outlined" startIcon={<LanguageIcon />} onClick={() => create(true)}>
+            New browser
+          </Button>
+          <Button variant="contained" startIcon={<AddIcon />} onClick={() => create(false)}>
+            New site app
+          </Button>
+        </Box>
+        <Typography variant="body2" color="text.secondary">
+          {browsersOnly
+            ? 'Each browser opens with tabs and its own profile.'
+            : 'Each app has its own profile. Share only the one you want Playwright to use.'}
+        </Typography>
+        <Toolbar count={ids.length} browsersOnly={browsersOnly} onRefresh={refresh} />
+        <Box sx={{ flex: 1, minHeight: 0 }}>
+          {loading ? (
+            <Box sx={{ display: 'grid', placeItems: 'center', height: '100%' }}>
+              <CircularProgress size={26} />
+            </Box>
+          ) : hasRows ? (
+            <List
+              listRef={list}
+              rowCount={ids.length}
+              rowHeight={84}
+              rowComponent={AppRow}
+              rowProps={{ ids, shared, onManage: setSelected }}
+              onScroll={(event) => {
+                scrollTop.current = event.currentTarget.scrollTop;
+              }}
+              style={{ height: '100%' }}
+            />
+          ) : (
+            <EmptyLibrary activeQuery={activeQuery} browsersOnly={browsersOnly} />
+          )}
+        </Box>
+      </Box>
+      {selected && (
+        <AppAutomation
+          key={selected.id}
+          app={selected}
+          onClose={() => {
+            setSelected(null);
+            void refresh();
+          }}
+        />
+      )}
+    </Box>
+  );
 };
 
-export default connectComponent(Installed, mapStateToProps, actionCreators, styles);
+export default AppLibrary;

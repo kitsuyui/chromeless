@@ -26,6 +26,7 @@ const fixture = (externalGateway = false) => {
       if (target !== appPath) throw new Error('Unexpected app');
       return { id: 'mail', name: 'Mail' };
     }),
+    listApps: vi.fn(() => (shared ? ['mail'] : [])),
     appUrl: vi.fn(() => {
       if (!shared) throw new Error('Not shared');
       return 'secret-endpoint';
@@ -64,6 +65,9 @@ it('controls one app and copies its endpoint without returning the secret', asyn
   const f = fixture();
   const selection = { id: 'mail', name: 'Mail' };
   try {
+    expect(await f.controller.sharedIds()).toEqual([]);
+    expect(f.api.listApps).not.toHaveBeenCalled();
+    expect(f.api.serve).not.toHaveBeenCalled();
     expect(await f.controller.status(selection)).toEqual({
       restoreSession: false,
       shared: false,
@@ -73,11 +77,13 @@ it('controls one app and copies its endpoint without returning the secret', asyn
     const result = await f.controller.start(selection);
     expect(result).toMatchObject({ restoreSession: true, shared: true });
     expect(JSON.stringify(result)).not.toContain('secret-endpoint');
+    expect(await f.controller.sharedIds()).toEqual(['mail']);
     expect(f.copyText).toHaveBeenCalledWith('secret-endpoint');
     expect(f.api.serve).toHaveBeenCalledOnce();
     await f.controller.start(selection);
     expect(f.api.openForCdp).toHaveBeenCalledOnce();
     expect(await f.controller.stop(selection)).toMatchObject({ shared: false });
+    expect(await f.controller.sharedIds()).toEqual([]);
     f.controller.dispose();
     expect(f.cleanup).toHaveBeenCalledOnce();
     expect(f.close).toHaveBeenCalledOnce();

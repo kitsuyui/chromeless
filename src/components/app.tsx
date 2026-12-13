@@ -3,7 +3,7 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
 import React from 'react';
-import { ROUTE_BROWSERS, ROUTE_INSTALLED, ROUTE_PREFERENCES } from '../constants/routes';
+import { ROUTE_BROWSERS, ROUTE_PREFERENCES } from '../constants/routes';
 import NavigationContext from '../contexts/navigation';
 import connectComponent from '../helpers/connect-component';
 import { requestCheckForUpdates, requestGetInstalledApps } from '../senders';
@@ -14,8 +14,7 @@ import DialogEditApp from './dialogs/dialog-edit-app';
 import DialogOpenSourceNotices from './dialogs/dialog-open-source-notices';
 import DialogSetInstallationPath from './dialogs/dialog-set-installation-path';
 import DialogSetPreferredEngine from './dialogs/dialog-set-preferred-engine';
-import Browsers from './pages/browsers';
-import Installed from './pages/installed';
+import AppLibrary from './pages/installed';
 import Preferences from './pages/preferences';
 import EnhancedBottomNavigation from './root/enhanced-bottom-navigation';
 import SnackbarTrigger from './root/snackbar-trigger';
@@ -36,6 +35,7 @@ const styles = (theme) => ({
     overflow: 'hidden',
     width: '100vw',
     background: theme.palette.background.default,
+    color: theme.palette.text.primary,
   },
   content: {
     flex: 1,
@@ -60,20 +60,12 @@ class App extends React.Component<AppProps> {
   render() {
     const { route } = this.context;
     const { classes } = this.props;
-    let pageContent = null;
-    switch (route) {
-      case ROUTE_PREFERENCES:
-        pageContent = <Preferences key="preferences" />;
-        break;
-      case ROUTE_INSTALLED:
-        pageContent = <Installed key="installed" />;
-        break;
-      case ROUTE_BROWSERS:
-        pageContent = <Browsers key="browsers" />;
-        break;
-      default:
-        pageContent = <Browsers key="browsers" />;
-    }
+    const pageContent =
+      route === ROUTE_PREFERENCES ? (
+        <Preferences />
+      ) : (
+        <AppLibrary key={route} browsersOnly={route === ROUTE_BROWSERS} />
+      );
 
     return (
       <div className={classes.root}>

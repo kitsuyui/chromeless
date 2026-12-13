@@ -57,12 +57,12 @@ const styles = (theme) => ({
     margin: 0,
     color: 'inherit',
     width: '100%',
-    padding: 16,
+    padding: '0 4px',
     '&:focus': {
       outline: 0,
     },
     '&::placeholder': {
-      color: alpha(theme.palette.common.white, 0.3),
+      color: alpha(theme.palette.common.white, 0.75),
     },
   },
   searchIcon: {
@@ -151,14 +151,14 @@ class SearchBox extends React.Component<SearchBoxProps> {
             <input
               className={classes.input}
               onChange={(e) => onUpdateQuery(e.currentTarget.value)}
-              onInput={(e) => onUpdateQuery(e.currentTarget.value)}
               onKeyDown={(e) => {
                 if (e.key === 'Escape') {
                   e.currentTarget.blur();
                   onUpdateQuery('');
                 }
               }}
-              placeholder="Search installed apps and browser instances..."
+              aria-label="Search apps"
+              placeholder="Search by name or site"
               ref={(inputBox) => {
                 this.inputBox = inputBox;
               }}
