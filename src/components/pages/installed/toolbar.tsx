@@ -4,99 +4,53 @@
 
 import RefreshIcon from '@mui/icons-material/Refresh';
 import SortIcon from '@mui/icons-material/Sort';
-
+import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import IconButton from '@mui/material/IconButton';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
-import PropTypes from 'prop-types';
-import React from 'react';
-
-import connectComponent from '../../../helpers/connect-component';
+import { useDispatch, useSelector } from 'react-redux';
 import { requestGetInstalledApps, requestSetPreference } from '../../../senders';
+import type store from '../../../state';
+import type { RootState } from '../../../state';
 import { updateAllApps } from '../../../state/app-management/actions';
 import { getOutdatedAppsAsList } from '../../../state/app-management/utils';
 
-const styles = (theme) => ({
-  root: {
-    display: 'flex',
-    height: 36,
-    paddingLeft: theme.spacing(1),
-    paddingRight: theme.spacing(1),
-  },
-  left: {
-    flex: 1,
-    display: 'flex',
-    alignItems: 'center',
-    flexDirection: 'row',
-    overflow: 'hidden',
-  },
-  right: {
-    display: 'flex',
-    alignItems: 'center',
-    flexDirection: 'row',
-    overflow: 'hidden',
-  },
-  statusText: {
-    marginRight: theme.spacing(1),
-    overflow: 'hidden',
-    textOverflow: 'ellipsis',
-    whiteSpace: 'nowrap',
-  },
-  actionButton: {
-    marginLeft: theme.spacing(1),
-  },
-});
+type Props = { count: number; browsersOnly: boolean; onRefresh: () => void };
 
-const Toolbar = ({
-  activeQuery,
-  classes,
-  onUpdateAllApps,
-  outdatedAppCount,
-  sortInstalledAppBy,
-}) => (
-  <div className={classes.root}>
-    <div className={classes.left}>
-      {activeQuery.length > 0 ? (
-        <Typography variant="body2" color="textSecondary" className={classes.statusText}>
-          Search results for &quot;
-          {activeQuery}
-          &quot;
-        </Typography>
-      ) : (
-        <>
-          <Typography variant="body2" color="textSecondary" className={classes.statusText}>
-            <span>{outdatedAppCount}</span>
-            <span>&nbsp;Pending Updates</span>
-          </Typography>
-          <Button onClick={onUpdateAllApps} size="small" disabled={outdatedAppCount < 1}>
-            Update All
-          </Button>
-        </>
+const Toolbar = ({ count, browsersOnly, onRefresh }: Props) => {
+  const dispatch = useDispatch<typeof store.dispatch>();
+  const order = useSelector((state: RootState) => state.preferences.sortInstalledAppBy);
+  const outdated = useSelector((state: RootState) => getOutdatedAppsAsList(state).length);
+  const searching = useSelector((state: RootState) => Boolean(state.installed.activeQuery));
+  const unit = searching ? 'result' : browsersOnly ? 'browser' : 'app';
+  const sort = () => {
+    const options = [
+      { val: 'name', name: 'Name (A–Z)' },
+      { val: 'name/desc', name: 'Name (Z–A)' },
+      { val: 'last-updated', name: 'Last updated' },
+    ];
+    const template = options.map(({ val, name }) => ({
+      type: 'checkbox' as const,
+      label: name,
+      click: () => requestSetPreference('sortInstalledAppBy', val),
+      checked: val === order,
+    }));
+    window.remote.Menu.buildFromTemplate(template).popup(window.remote.getCurrentWindow());
+  };
+  return (
+    <Box sx={{ display: 'flex', alignItems: 'center', py: 1 }}>
+      <Typography variant="body2" color="text.secondary" sx={{ flex: 1 }}>
+        {count} {unit}
+        {count === 1 ? '' : 's'}
+      </Typography>
+      {!browsersOnly && !searching && outdated > 0 && (
+        <Button size="small" sx={{ mr: 1 }} onClick={() => dispatch(updateAllApps())}>
+          Update all ({outdated})
+        </Button>
       )}
-    </div>
-    <div className={classes.right}>
-      <Tooltip title="Sort by...">
-        <IconButton
-          size="small"
-          aria-label="Sort by..."
-          onClick={() => {
-            const sortOptions = [
-              { val: 'name', name: 'Sort by Name (A-Z)' },
-              { val: 'name/desc', name: 'Sort by Name (Z-A)' },
-              { val: 'last-updated', name: 'Sort by Last Updated' },
-            ];
-
-            const template = sortOptions.map((sortOption) => ({
-              type: 'checkbox',
-              label: sortOption.name,
-              click: () => requestSetPreference('sortInstalledAppBy', sortOption.val),
-              checked: sortOption.val === sortInstalledAppBy,
-            }));
-            const menu = window.remote.Menu.buildFromTemplate(template);
-            menu.popup(window.remote.getCurrentWindow());
-          }}
-        >
+      <Tooltip title="Sort by">
+        <IconButton size="small" aria-label="Sort by" onClick={sort}>
           <SortIcon fontSize="small" />
         </IconButton>
       </Tooltip>
@@ -106,35 +60,14 @@ const Toolbar = ({
           aria-label="Refresh"
           onClick={() => {
             requestGetInstalledApps();
+            onRefresh();
           }}
         >
           <RefreshIcon fontSize="small" />
         </IconButton>
       </Tooltip>
-    </div>
-  </div>
-);
-
-Toolbar.defaultProps = {
-  activeQuery: '',
+    </Box>
+  );
 };
 
-Toolbar.propTypes = {
-  activeQuery: PropTypes.string,
-  classes: PropTypes.object.isRequired,
-  onUpdateAllApps: PropTypes.func.isRequired,
-  outdatedAppCount: PropTypes.number.isRequired,
-  sortInstalledAppBy: PropTypes.string.isRequired,
-};
-
-const actionCreators = {
-  updateAllApps,
-};
-
-const mapStateToProps = (state) => ({
-  activeQuery: state.installed.activeQuery,
-  sortInstalledAppBy: state.preferences.sortInstalledAppBy,
-  outdatedAppCount: getOutdatedAppsAsList(state).length,
-});
-
-export default connectComponent(Toolbar, mapStateToProps, actionCreators, styles);
+export default Toolbar;

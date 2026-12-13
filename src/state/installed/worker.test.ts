@@ -23,4 +23,18 @@ describe('installed worker filterApps', () => {
       ),
     ).resolves.toEqual(['mail']);
   });
+
+  it('filters sorted app ids by case-insensitive name and URL matches', async () => {
+    await expect(
+      filterApps(
+        {
+          docs: { name: 'Docs', url: 'https://docs.example' },
+          mail: { name: 'Mail', url: 'https://mail.example' },
+          notes: { name: 'Notes' },
+        },
+        ['mail', 'docs', 'notes'],
+        ' EXAMPLE ',
+      ),
+    ).resolves.toEqual(['mail', 'docs']);
+  });
 });

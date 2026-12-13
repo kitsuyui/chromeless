@@ -14,7 +14,12 @@ import App from './app';
 const AppWrapper = () => {
   const { shouldUseDarkColors } = useAppearance();
   const themeObj: ThemeOptions = {
+    shape: { borderRadius: 8 },
+    components: {
+      MuiButton: { defaultProps: { disableElevation: true } },
+    },
     typography: {
+      button: { textTransform: 'none', fontWeight: 500 },
       fontFamily:
         '"Roboto",-apple-system,BlinkMacSystemFont,"Segoe UI",Oxygen-Sans,Ubuntu,Cantarell,"Helvetica Neue",sans-serif',
       fontSize: 13.5,
@@ -22,11 +27,12 @@ const AppWrapper = () => {
     palette: {
       mode: shouldUseDarkColors ? 'dark' : 'light',
       background: {
-        default: shouldUseDarkColors ? undefined : grey[200],
+        default: shouldUseDarkColors ? '#171a1c' : grey[100],
+        paper: shouldUseDarkColors ? '#222629' : '#fff',
       },
       primary: {
         light: teal[300],
-        main: teal[700],
+        main: shouldUseDarkColors ? teal[200] : teal[700],
         dark: teal[900],
       },
       secondary: {

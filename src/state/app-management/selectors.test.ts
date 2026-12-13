@@ -20,6 +20,18 @@ describe('app-management selectors', () => {
     ).toEqual(['private', 'browser']);
   });
 
+  it('filters browser instances using the current search and sort order', () => {
+    expect(
+      getBrowserInstanceAppIds({
+        appManagement: {
+          sortedAppIds: ['home', 'work', 'mail'],
+          apps: { home: {}, work: {}, mail: { url: 'https://mail.example' } },
+        },
+        installed: { filteredSortedAppIds: ['work', 'mail'] },
+      }),
+    ).toEqual(['work']);
+  });
+
   it('skips ids absent from apps without throwing', () => {
     expect(
       getBrowserInstanceAppIds({

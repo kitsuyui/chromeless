@@ -9,7 +9,7 @@ import {
   DIALOG_CREATE_CUSTOM_APP_OPEN,
 } from '../../../constants/actions';
 import { requestShowMessageBox } from '../../../senders';
-import { close, create, getWebsiteIconUrlAsync, open, updateForm } from './action-creators';
+import { close, create, getIconFromInternet, open, updateForm } from './action-creators';
 
 const mocks = vi.hoisted(() => ({
   openDialogChooseEngine: vi.fn((...args: unknown[]) => ({
@@ -69,23 +69,26 @@ describe('dialog-create-custom-app action creators', () => {
     });
   });
 
-  it('rejects a failed website icon lookup response from the main process', async () => {
-    const ipcRenderer = {
-      once: vi.fn((_: string, listener: (event: unknown, response: unknown) => void) =>
-        listener(undefined, { failed: true }),
-      ),
-      send: vi.fn(),
-    };
-    vi.stubGlobal('window', { ipcRenderer });
-
-    await expect(getWebsiteIconUrlAsync('https://example.com')).rejects.toThrow(
-      'Website icon lookup failed.',
+  it('replaces the local icon only in the form that requested the site icon', async () => {
+    const invoke = vi.fn().mockResolvedValue('https://example.com/icon.png');
+    vi.stubGlobal('window', { ipcRenderer: { invoke } });
+    const dialog = { open: true, form: { url: 'https://example.com', icon: 'old.png' } };
+    const state = { dialogCreateCustomApp: dialog };
+    const dispatch = vi.fn();
+    await getIconFromInternet()(dispatch, () => state);
+    expect(invoke).toHaveBeenCalledWith('get-website-icon-url', dialog.form.url);
+    expect(dispatch).toHaveBeenCalledWith({
+      type: DIALOG_CREATE_CUSTOM_APP_FORM_UPDATE,
+      changes: { icon: null, internetIcon: 'https://example.com/icon.png' },
+    });
+    dispatch.mockClear();
+    const pending = getIconFromInternet()(dispatch, () => state);
+    dialog.form = { ...dialog.form };
+    await pending;
+    expect(dispatch).not.toHaveBeenCalledWith(
+      expect.objectContaining({ type: DIALOG_CREATE_CUSTOM_APP_FORM_UPDATE }),
     );
-    expect(ipcRenderer.send).toHaveBeenCalledWith(
-      'request-get-website-icon-url',
-      MOCK_UUID,
-      'https://example.com',
-    );
+    vi.unstubAllGlobals();
   });
 
   it('dispatches validation changes instead of opening engine selection for invalid forms', () => {

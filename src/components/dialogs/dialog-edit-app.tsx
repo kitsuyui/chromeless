@@ -1,19 +1,16 @@
 /* This Source Code Form is subject to the terms of the Mozilla Public
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
-/* eslint-disable jsx-a11y/anchor-is-valid */
 
 import Button from '@mui/material/Button';
 import Dialog from '@mui/material/Dialog';
 import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
-import Grid from '@mui/material/Grid';
+import DialogTitle from '@mui/material/DialogTitle';
 import TextField from '@mui/material/TextField';
-import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 import PropTypes from 'prop-types';
 import React from 'react';
-import defaultIcon from '../../assets/default-icon.png';
 import connectComponent from '../../helpers/connect-component';
 import { open as openDialogCreateCustomApp } from '../../state/dialog-create-custom-app/actions';
 import {
@@ -23,52 +20,12 @@ import {
   updateForm,
   updateFormOpts,
 } from '../../state/dialog-edit-app/actions';
-import EnhancedDialogTitle from '../shared/enhanced-dialog-title';
-import { AppAutomation } from './app-automation';
-import { getAppIconPath, selectLocalImage } from './app-icon';
+import { IconPicker } from './icon-picker';
 import { MinimalBrowserOption } from './minimal-browser-option';
-
-const styles = (theme) => ({
-  grid: {
-    marginTop: theme.spacing(1),
-  },
-  iconContainer: {
-    height: 96,
-    width: 96,
-    backgroundColor: theme.palette.common.minBlack,
-  },
-  icon: {
-    height: 96,
-    width: 96,
-  },
-  dialogActions: {
-    borderTop: `1px solid ${theme.palette.divider}`,
-    margin: 0,
-    padding: theme.spacing(1),
-    display: 'flex',
-  },
-  dialogActionsLeft: {
-    flex: 1,
-  },
-  buttonBot: {
-    marginTop: theme.spacing(1),
-  },
-  caption: {
-    display: 'block',
-  },
-  captionDisabled: {
-    color: theme.palette.text.disabled,
-  },
-  link: {
-    cursor: 'pointer',
-  },
-});
 
 const DialogEditApp = (props) => {
   const {
-    classes,
     downloadingIcon,
-    engine,
     icon,
     id,
     internetIcon,
@@ -87,26 +44,19 @@ const DialogEditApp = (props) => {
     onOpenDialogCreateCustomApp,
   } = props;
 
-  const iconPath = getAppIconPath({ defaultIcon, icon, internetIcon });
-
   return (
-    <Dialog fullWidth maxWidth="sm" onClose={onClose} open={open}>
-      <EnhancedDialogTitle onClose={onClose}>{`Edit "${name}"`}</EnhancedDialogTitle>
+    <Dialog fullWidth maxWidth="xs" onClose={onClose} open={open}>
+      <DialogTitle sx={{ overflowWrap: 'anywhere' }}>Edit {name}</DialogTitle>
       <DialogContent>
-        <TextField
-          fullWidth
-          id="name"
-          label="Name"
-          helperText={`This cannot be changed. To customize the name, clone "${name}".`}
-          margin="normal"
-          onChange={(e) => onUpdateForm({ name: e.target.value })}
-          value={name}
-          disabled
-        />
+        <Typography variant="body2" color="text.secondary">
+          Quit this app before saving. To use a different name or account, clone it and sign in
+          again.
+        </Typography>
         {!urlDisabled && (
           <TextField
             fullWidth
             id="url"
+            size="small"
             label="URL"
             helperText={urlError}
             margin="normal"
@@ -115,100 +65,48 @@ const DialogEditApp = (props) => {
             error={Boolean(urlError)}
           />
         )}
-        <Grid container spacing={1} className={classes.grid} wrap="nowrap">
-          <Grid item xs={12} sm="auto">
-            <div className={classes.iconContainer}>
-              <img src={iconPath} alt={name} className={classes.icon} />
-            </div>
-          </Grid>
-          {!id.startsWith('custom-') ? (
-            <Grid item xs={12} sm="auto">
-              <Typography
-                variant="body2"
-                className={`${classes.caption} ${classes.captionDisabled}`}
-              >
-                This app icon is managed by the installed app and is not editable. To customize the
-                icon,
-                {` clone "${name}".`}
-              </Typography>
-            </Grid>
-          ) : (
-            <Grid item xs={12} sm="auto">
-              <Button
-                variant="outlined"
-                size="small"
-                onClick={() => {
-                  selectLocalImage({
-                    onSelect: (nextIcon) => onUpdateForm({ icon: nextIcon }),
-                    showOpenDialog: (options) => window.remote.dialog.showOpenDialog(options),
-                  });
-                }}
-              >
-                Select Local Image...
-              </Button>
-              <Typography variant="caption" className={classes.caption}>
-                PNG, JPEG, GIF, TIFF or BMP.
-              </Typography>
-              <Button
-                variant="outlined"
-                size="small"
-                className={classes.buttonBot}
-                disabled={Boolean(!url || urlError || downloadingIcon)}
-                onClick={() => onGetIconFromInternet()}
-              >
-                {downloadingIcon ? 'Downloading...' : 'Download Icon from URL'}
-              </Button>
-              <br />
-              <Button
-                variant="outlined"
-                size="small"
-                className={classes.buttonBot}
-                disabled={!(icon || internetIcon) || downloadingIcon}
-                onClick={() => onUpdateForm({ icon: null, internetIcon: null })}
-              >
-                Reset to Default
-              </Button>
-            </Grid>
-          )}
-        </Grid>
+        <IconPicker
+          icon={icon}
+          internetIcon={internetIcon}
+          downloadingIcon={downloadingIcon}
+          url={url}
+          urlDisabled={urlDisabled}
+          urlError={urlError}
+          onGetIconFromInternet={onGetIconFromInternet}
+          onUpdateForm={onUpdateForm}
+          editable={id.startsWith('custom-')}
+        />
         <MinimalBrowserOption
-          editing
           checked={opts?.minimal !== false}
           onChange={(minimal) => onUpdateFormOpts({ minimal })}
         />
-        <AppAutomation active={open} engine={engine} id={id} name={name} />
       </DialogContent>
-      <DialogActions className={classes.dialogActions}>
-        <div className={classes.dialogActionsLeft}>
-          <Button
-            onClick={() => {
-              onClose();
-              onOpenDialogCreateCustomApp({
-                name: `${name} 2`,
-                url,
-                urlDisabled: Boolean(!url),
-                icon,
-              });
-            }}
-          >
-            Clone
-          </Button>
-        </div>
-        <div>
-          <Button onClick={onClose}>Cancel</Button>
-          <Tooltip title="This action'll also update this app to the latest version">
-            <Button color="primary" onClick={onSave} disabled={!savable}>
-              Save
-            </Button>
-          </Tooltip>
-        </div>
+      <DialogActions sx={{ px: 2, pb: 2 }}>
+        <Button
+          sx={{ mr: 'auto' }}
+          disabled={downloadingIcon}
+          onClick={() => {
+            onClose();
+            onOpenDialogCreateCustomApp({
+              name: `${name} 2`,
+              url,
+              urlDisabled,
+              icon: icon || internetIcon,
+            });
+          }}
+        >
+          Clone
+        </Button>
+        <Button onClick={onClose}>Cancel</Button>
+        <Button variant="contained" onClick={onSave} disabled={!savable || downloadingIcon}>
+          Save
+        </Button>
       </DialogActions>
     </Dialog>
   );
 };
 
 DialogEditApp.defaultProps = {
-  engine: null,
   icon: null,
   id: '',
   internetIcon: null,
@@ -220,9 +118,7 @@ DialogEditApp.defaultProps = {
 };
 
 DialogEditApp.propTypes = {
-  classes: PropTypes.object.isRequired,
   downloadingIcon: PropTypes.bool.isRequired,
-  engine: PropTypes.string,
   icon: PropTypes.string,
   id: PropTypes.string,
   internetIcon: PropTypes.string,
@@ -246,17 +142,15 @@ const mapStateToProps = (state) => {
     downloadingIcon,
     open,
     savable,
-    form: { engine, icon, id, internetIcon, name, nameError, opts, url, urlDisabled, urlError },
+    form: { icon, id, internetIcon, name, opts, url, urlDisabled, urlError },
   } = state.dialogEditApp;
 
   return {
     downloadingIcon,
-    engine,
     icon,
     id,
     internetIcon,
     name,
-    nameError,
     opts,
     open,
     savable,
@@ -275,4 +169,4 @@ const actionCreators = {
   openDialogCreateCustomApp,
 };
 
-export default connectComponent(DialogEditApp, mapStateToProps, actionCreators, styles);
+export default connectComponent(DialogEditApp, mapStateToProps, actionCreators);

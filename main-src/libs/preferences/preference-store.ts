@@ -19,7 +19,7 @@ export const createDefaultPreferences = ({
   allowPrerelease: hasPrereleaseVersion,
   alwaysOnTop: false,
   attachToMenubar: false,
-  defaultHome: 'browsers',
+  defaultHome: 'installed',
   installationPath: getDefaultInstallationPath(),
   preferredEngine: 'chrome',
   requireAdmin: false,

@@ -2,154 +2,86 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-import CloudDownloadIcon from '@mui/icons-material/CloudDownload';
-import HelpIcon from '@mui/icons-material/Help';
-
-import Avatar from '@mui/material/Avatar';
-import Grid from '@mui/material/Grid';
-import List from '@mui/material/List';
-import ListItem from '@mui/material/ListItem';
-import ListItemAvatar from '@mui/material/ListItemAvatar';
-import ListItemSecondaryAction from '@mui/material/ListItemSecondaryAction';
-import ListItemText from '@mui/material/ListItemText';
+import OpenInNewIcon from '@mui/icons-material/OpenInNew';
+import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
 import ToggleButton from '@mui/material/ToggleButton';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
-import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
-import { withStyles } from '@mui/styles';
-import PropTypes from 'prop-types';
-import React from 'react';
 import engines from '../../constants/engines';
-import connectComponent from '../../helpers/connect-component';
 import { requestOpenInBrowser } from '../../senders';
-import HelpTooltip from './help-tooltip';
 
-const CustomHelpIcon = withStyles((theme) => ({
-  fontSizeSmall: {
-    marginTop: theme.spacing(0.5),
-  },
-}))(HelpIcon);
+type Props = { engine: string; isMultisite?: boolean; onEngineSelected: (value: string) => void };
 
-const getDesc = (browserName: string) => (
-  <>
-    <strong>Standard</strong> opens the site in its own window without a tab bar.
-    <br />
-    <strong>Tabbed</strong> keeps the {browserName} toolbar and tabs.
-  </>
-);
-
-const styles = (theme) => ({
-  toggleButton: {
-    padding: theme.spacing(0.5),
-  },
-  smallAvatar: {
-    height: 28,
-    width: 28,
-  },
-  smallListItemAvatar: {
-    minWidth: 36,
-  },
-  download: {
-    marginLeft: theme.spacing(1),
-  },
-});
-
-const EngineList = ({ classes, engine, isMultisite, onEngineSelected }) => {
-  const renderItem = ({ engineVal, engineName, iconPath, downloadUrl }) => {
-    const selected = engine.split('/')[0] === engineVal;
-    return (
-      <ListItem
-        key={engineVal}
-        dense
-        button
-        onClick={() => {
-          if (!selected) onEngineSelected(engineVal);
-        }}
-        selected={selected}
-      >
-        <ListItemAvatar className={classes.smallListItemAvatar}>
-          <Avatar alt={engineName} src={iconPath} className={classes.smallAvatar} />
-        </ListItemAvatar>
-        <ListItemText
-          primary={
-            <Grid container direction="row" alignItems="center" spacing={1}>
-              <Grid item>
-                <Typography variant="body2" noWrap>
-                  {engineName}
-                </Typography>
-              </Grid>
-              <Grid item>
-                <HelpTooltip
-                  title={
-                    <Typography variant="body2" color="textPrimary">
-                      {isMultisite
-                        ? `Browser instances use ${engineName} with tabs.`
-                        : getDesc(engineName)}
-                    </Typography>
-                  }
-                >
-                  <CustomHelpIcon fontSize="small" color="disabled" />
-                </HelpTooltip>
-                {downloadUrl && (
-                  <Tooltip title="Download Browser">
-                    <CloudDownloadIcon
-                      className={classes.download}
-                      fontSize="small"
-                      color="disabled"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        requestOpenInBrowser(downloadUrl);
-                      }}
-                    />
-                  </Tooltip>
-                )}
-              </Grid>
-            </Grid>
-          }
-        />
-        {!isMultisite && (
-          <ListItemSecondaryAction>
-            <ToggleButtonGroup
-              value={engine}
-              exclusive
-              onChange={(_, val) => {
-                if (!val) return;
-                onEngineSelected(val);
-              }}
-              size="small"
-            >
-              <ToggleButton value={engineVal} classes={{ root: classes.toggleButton }}>
-                Standard
-              </ToggleButton>
-              <ToggleButton value={`${engineVal}/tabs`} classes={{ root: classes.toggleButton }}>
-                Tabbed
-              </ToggleButton>
-            </ToggleButtonGroup>
-          </ListItemSecondaryAction>
-        )}
-      </ListItem>
-    );
-  };
+const EngineList = ({ engine, isMultisite = false, onEngineSelected }: Props) => {
+  const [browser, mode] = engine.split('/');
+  const tabbed = isMultisite || mode === 'tabs';
+  const selected = engines[browser as keyof typeof engines];
 
   return (
-    <List>
-      {Object.entries(engines).map(([engineVal, engineInfo]) =>
-        renderItem({ engineVal, ...engineInfo }),
+    <>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 0.5 }}>
+        <Typography variant="subtitle2">Browser</Typography>
+        {selected && (
+          <Button
+            size="small"
+            endIcon={<OpenInNewIcon />}
+            onClick={() => requestOpenInBrowser(selected.downloadUrl)}
+          >
+            Get {selected.engineName}
+          </Button>
+        )}
+      </Box>
+      <ToggleButtonGroup
+        fullWidth
+        exclusive
+        aria-label="Browser"
+        value={browser}
+        onChange={(_, value) => {
+          if (value) onEngineSelected(mode === 'tabs' ? value + '/tabs' : value);
+        }}
+      >
+        {Object.entries(engines).map(([value, info]) => (
+          <ToggleButton key={value} value={value} color="primary" sx={{ gap: 1 }}>
+            <img alt="" width={22} height={22} src={info.iconPath} />
+            {info.engineName}
+          </ToggleButton>
+        ))}
+      </ToggleButtonGroup>
+      {isMultisite ? (
+        <Typography variant="body2" sx={{ mt: 1 }} color="text.secondary">
+          Browsers always open with an address bar and tabs.
+        </Typography>
+      ) : (
+        <>
+          <Typography variant="subtitle2" sx={{ mt: 2.5, mb: 1 }}>
+            Window mode
+          </Typography>
+          <ToggleButtonGroup
+            fullWidth
+            exclusive
+            size="small"
+            aria-label="Window mode"
+            value={engine}
+            onChange={(_, value) => {
+              if (value) onEngineSelected(value);
+            }}
+          >
+            <ToggleButton color="primary" value={browser}>
+              Standard
+            </ToggleButton>
+            <ToggleButton color="primary" value={browser + '/tabs'}>
+              Tabbed
+            </ToggleButton>
+          </ToggleButtonGroup>
+          <Typography variant="body2" sx={{ mt: 1 }} color="text.secondary">
+            {tabbed
+              ? 'Keep the address bar and tabs for browsing multiple pages.'
+              : 'Open the site in its own window without the address bar or tabs.'}
+          </Typography>
+        </>
       )}
-    </List>
+    </>
   );
 };
-
-EngineList.defaultProps = {
-  engine: '',
-  isMultisite: false,
-};
-
-EngineList.propTypes = {
-  classes: PropTypes.object.isRequired,
-  engine: PropTypes.string,
-  isMultisite: PropTypes.bool,
-  onEngineSelected: PropTypes.func.isRequired,
-};
-
-export default connectComponent(EngineList, null, null, styles);
+export default EngineList;

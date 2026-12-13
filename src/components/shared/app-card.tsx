@@ -3,15 +3,17 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
 import MoreVertIcon from '@mui/icons-material/MoreVert';
+import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
-import Grid from '@mui/material/Grid';
 import IconButton from '@mui/material/IconButton';
 import Paper from '@mui/material/Paper';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 import PropTypes from 'prop-types';
 import React from 'react';
-import { INSTALLED, INSTALLING } from '../../constants/app-statuses';
+import defaultIcon from '../../assets/default-icon.png';
+import { INSTALLED } from '../../constants/app-statuses';
+import { isSupportedEngine } from '../../constants/supported-engines';
 import connectComponent from '../../helpers/connect-component';
 import getEngineIcon from '../../helpers/get-engine-icon';
 import getEngineName from '../../helpers/get-engine-name';
@@ -28,81 +30,45 @@ import { updateApp } from '../../state/app-management/actions';
 import { open as openDialogChooseEngine } from '../../state/dialog-choose-engine/actions';
 import { open as openDialogCreateCustomApp } from '../../state/dialog-create-custom-app/actions';
 import { open as openDialogEditApp } from '../../state/dialog-edit-app/actions';
-
 import { getPendingActionState } from './app-card-actions-state';
 import { createAppCardMenuTemplate } from './app-card-menu';
 import { selectAppCardProps } from './app-card-state';
 import InstallationProgress from './installation-progress';
+import { profileDetail } from './profile-detail';
 
-const styles = (theme) => ({
-  card: {
-    width: 168,
-    height: 150,
-    boxSizing: 'border-box',
-    borderRadius: 4,
-    padding: theme.spacing(1),
-    textAlign: 'center',
-    position: 'relative',
-    boxShadow: theme.palette.mode === 'dark' ? 'none' : '0 0 0 1px rgba(0, 0, 0, 0.12)',
-    transition: 'all 0.2s ease-in-out',
-  },
-  appName: {
-    overflow: 'hidden',
-    whiteSpace: 'nowrap',
-    textOverflow: 'ellipsis',
-    lineHeight: 'normal',
-    marginTop: theme.spacing(1),
-    marginBottom: theme.spacing(2),
-    fontWeight: 500,
-    userSelect: 'none',
-  },
-  appUrl: {
-    overflow: 'hidden',
-    whiteSpace: 'nowrap',
-    textOverflow: 'ellipsis',
-  },
-  paperIcon: {
-    width: 56,
-    height: 56,
-    marginTop: 0,
-    marginBottom: 0,
-    userSelect: 'none',
-  },
-  actionContainer: {
-    marginTop: theme.spacing(1),
-  },
-  actionButton: {
-    minWidth: 'auto',
-    '&:not(:first-child)': {
-      marginLeft: theme.spacing(1),
-    },
-  },
-  topRight: {
-    position: 'absolute',
-    padding: 11, // 3 + theme.spacing(1),
-    top: 0,
-    right: 0,
-    color: theme.palette.text.secondary,
-    borderRadius: 0,
-  },
-  topLeft: {
-    position: 'absolute',
-    top: theme.spacing(1),
-    left: theme.spacing(1),
-    height: 20,
-    width: 20,
-    opacity: 0.75,
-    '&:hover': {
-      opacity: 1,
-    },
-  },
-});
+const SharingButton = ({
+  name,
+  shared,
+  onClick,
+}: {
+  name: string;
+  shared?: boolean;
+  onClick: () => void;
+}) => (
+  <Button
+    aria-label={shared ? `Shared with Playwright for ${name}` : `Playwright for ${name}`}
+    variant="outlined"
+    startIcon={
+      shared ? (
+        <Box
+          component="span"
+          sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: 'currentColor' }}
+        />
+      ) : undefined
+    }
+    sx={{ minWidth: 106, bgcolor: shared ? 'action.selected' : undefined }}
+    onClick={onClick}
+  >
+    {shared ? 'Shared' : 'Playwright'}
+  </Button>
+);
 
 const AppCard = (props) => {
   const {
     cancelable,
     category,
-    classes,
+    shared,
+    onManage,
     engine,
     icon,
     iconThumbnail,
@@ -124,6 +90,7 @@ const AppCard = (props) => {
     combinedOpts.category = category;
   }
 
+  const supported = isSupportedEngine(engine);
   const engineName = engine ? getEngineName(engine) : '';
   const engineIcon = engine ? getEngineIcon(engine) : null;
 
@@ -159,115 +126,110 @@ const AppCard = (props) => {
     menu.popup(window.remote.getCurrentWindow());
   };
 
-  const renderInstalledActionsElement = () => (
-    <div>
+  const installedActions = () => (
+    <>
+      {isOutdated && supported && (
+        <Button size="small" onClick={() => onUpdateApp(id)}>
+          Update
+        </Button>
+      )}
+      {supported ? (
+        <SharingButton
+          name={name}
+          shared={shared}
+          onClick={() => onManage({ id, name, detail, icon: iconPath })}
+        />
+      ) : (
+        <Button
+          variant="outlined"
+          onClick={() =>
+            onOpenDialogCreateCustomApp({
+              name: `${name} 2`,
+              url,
+              urlDisabled: !url,
+              icon,
+            })
+          }
+        >
+          Clone
+        </Button>
+      )}
       <Button
-        className={classes.actionButton}
-        size="medium"
-        variant="text"
-        disableElevation
-        onClick={(e) => {
-          e.stopPropagation();
-          requestOpenApp(id, name);
-        }}
+        variant="contained"
+        aria-label={`Open ${name}`}
+        onClick={() => requestOpenApp(id, name)}
       >
         Open
       </Button>
-      {isOutdated ? (
-        <Button
-          className={classes.actionButton}
-          color="primary"
-          size="medium"
-          variant="text"
-          disableElevation
-          onClick={(e) => {
-            e.stopPropagation();
-            onUpdateApp(id);
-          }}
-        >
-          Update
-        </Button>
-      ) : (
-        <Button
-          className={classes.actionButton}
-          color="secondary"
-          variant="text"
-          size="medium"
-          disableElevation
-          onClick={(e) => {
-            e.stopPropagation();
-            requestUninstallApp(engine, id, name);
-          }}
-        >
-          Uninstall
-        </Button>
-      )}
-    </div>
+    </>
   );
-
-  const renderActionsElement = () => {
-    if (status === INSTALLED) return renderInstalledActionsElement();
-
-    const pendingAction = getPendingActionState({ cancelable, status, version });
-
-    if (pendingAction.showProgress) {
-      return <InstallationProgress defaultDesc="Checking requirements..." />;
-    }
-
+  const pendingActions = () => {
+    const pending = getPendingActionState({ cancelable, status, version });
+    if (pending.showProgress)
+      return (
+        <Box sx={{ width: 40 }}>
+          <InstallationProgress defaultDesc="Checking requirements..." />
+        </Box>
+      );
     return (
       <Button
-        className={classes.actionButton}
-        color="primary"
-        size="medium"
-        variant="text"
-        disableElevation
-        disabled={pendingAction.disabled}
-        onClick={(e) => {
-          e.stopPropagation();
-          onOpenDialogChooseEngine(id, name, url, icon, combinedOpts);
-        }}
+        disabled={pending.disabled}
+        onClick={() => onOpenDialogChooseEngine(id, name, url, icon, combinedOpts)}
       >
-        {pendingAction.label}
+        {pending.label}
       </Button>
     );
   };
-
+  const iconPath =
+    iconThumbnail || icon ? toFileUrlIfLocalPath(iconThumbnail || icon) : defaultIcon;
+  const detail = profileDetail(engine, url);
   return (
-    <Grid item>
-      <Paper
-        elevation={0}
-        className={classes.card}
-        onContextMenu={() => {
-          showMenu();
-        }}
-      >
-        <img
-          alt={name}
-          className={classes.paperIcon}
-          src={toFileUrlIfLocalPath(iconThumbnail || icon)}
-        />
-        <Typography className={classes.appName} title={name} variant="subtitle2">
+    <Paper
+      component="article"
+      aria-label={name}
+      variant="outlined"
+      sx={{
+        display: 'flex',
+        alignItems: 'center',
+        gap: 1,
+        height: 76,
+        boxSizing: 'border-box',
+        pl: 1.75,
+        pr: 1,
+      }}
+      onContextMenu={showMenu}
+    >
+      <Box
+        component="img"
+        alt=""
+        src={iconPath}
+        width={46}
+        height={46}
+        sx={{ mr: 0.5, objectFit: 'contain' }}
+      />
+      <Box sx={{ flex: 1, minWidth: 0 }}>
+        <Typography
+          variant="subtitle1"
+          noWrap
+          title={name}
+          sx={{ fontWeight: 600, lineHeight: 1.45 }}
+        >
           {name}
         </Typography>
-        <div className={classes.actionContainer}>{renderActionsElement()}</div>
-        {engineIcon && (
-          <Tooltip title={`Powered by ${engineName}${version ? ` (script v${version})` : ''}`}>
-            <img src={engineIcon} alt={engineName} className={classes.topLeft} />
-          </Tooltip>
-        )}
-        <IconButton
-          size="small"
-          aria-label={`More Options for ${name}`}
-          classes={{ root: classes.topRight }}
-          onClick={(e) => {
-            e.stopPropagation();
-            showMenu();
-          }}
-        >
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, mt: 0.25 }}>
+          {supported && engineIcon && <img src={engineIcon} width={15} height={15} alt="" />}
+          <Typography noWrap title={detail} variant="body2" color="text.secondary">
+            {detail}
+          </Typography>
+        </Box>
+      </Box>
+      {status === INSTALLED ? installedActions() : pendingActions()}
+      <Tooltip title="More options">
+        <IconButton size="small" aria-label={`More Options for ${name}`} onClick={showMenu}>
           <MoreVertIcon fontSize="small" />
         </IconButton>
-      </Paper>
-    </Grid>
+      </Tooltip>
+    </Paper>
   );
 };
 
@@ -284,9 +246,10 @@ AppCard.defaultProps = {
 AppCard.propTypes = {
   cancelable: PropTypes.bool.isRequired,
   category: PropTypes.string,
-  classes: PropTypes.object.isRequired,
+  shared: PropTypes.bool,
+  onManage: PropTypes.func.isRequired,
   engine: PropTypes.string,
-  icon: PropTypes.string.isRequired,
+  icon: PropTypes.string,
   iconThumbnail: PropTypes.string,
   id: PropTypes.string.isRequired,
   isOutdated: PropTypes.bool.isRequired,
@@ -308,4 +271,4 @@ const actionCreators = {
   updateApp,
 };
 
-export default connectComponent(AppCard, selectAppCardProps, actionCreators, styles);
+export default connectComponent(AppCard, selectAppCardProps, actionCreators);

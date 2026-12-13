@@ -7,35 +7,40 @@ Each Chrome process still uses its own automatically assigned internal debugging
 
 ## Using the Chromeless window
 
-For an installed Chrome or Chromium app, open its **More Options** menu and select **Edit**. In the
-**Automation** section:
+In **All apps**, select **Playwright** beside the Chrome or Chromium app you want to
+share. Check the profile name and site before continuing. Opening this dialog by itself does
+not enable sharing.
 
-- Turn on **Restore session after closing** to preserve session cookies on subsequent app launches.
-  This setting is saved immediately; close and reopen the app for it to take effect.
-- Select **Open for Playwright & Copy URL** to open the app with CDP enabled and copy its endpoint.
-  Pass the copied URL to `chromium.connectOverCDP()`. If the app is already running without CDP,
-  quit it first. The copied URL grants access to the app's signed-in session.
-- Select **Stop Sharing** to revoke that app's endpoint and disconnect active gateway
-  connections. This does not close the app or disable Chrome's own debugging listener; fully quit
-  the app to stop that listener.
+**Shared** means the gateway has a URL for that profile. It does not tell you whether
+a client is connected. Select **Shared** to manage the URL. The list refreshes when
+Chromeless regains focus, when you choose **Refresh**, and while the window is active.
+
+- Turn on **Restore session after closing** to let the browser restore session cookies.
+  Chromeless saves this setting immediately. Quit and reopen the app for it to take effect.
+- Select **Open for Playwright & copy URL** to open the app with CDP enabled and copy its endpoint.
+  If the app is already running without CDP, quit it first. Sign in yourself, then pass the URL
+  to a trusted client using [`chromium.connectOverCDP()`](#connecting-playwright).
+  **Open & copy URL** copies the URL again and opens the app if needed.
+- Select **Stop sharing** to revoke that app's endpoint and disconnect active gateway
+  connections. The app stays open. Quit it fully to stop Chrome's own debugging listener.
 
 Chromeless starts a local gateway if one is not already running. A gateway started by Chromeless
-stops when Chromeless quits; an already running CLI gateway is left running. Session restore uses
-the same per-app setting as the CLI. For older installed launchers, use **Open for Playwright** or
-choose **Update** on the app card before relying on ordinary macOS app launches.
+stops when Chromeless quits. An existing CLI gateway keeps running. Session restore uses
+the same per-app setting as the CLI. If Chromeless prompts you to update the launcher,
+choose **Update** beside the app before relying on ordinary macOS app launches.
 
 ## Command-line interface
 
-The gateway is opt-in, runs in the foreground, and does not start with Chromeless. It requires
-Node.js 24.11.1 or later. From a source checkout use `node scripts/chromeless-cdp.cjs`; an app built
-with the distribution configuration includes the same script at
+The CLI requires Node.js 24.11.1 or later. You can use it with a gateway that Chromeless
+already started, or run the gateway in the foreground with `serve`. A packaged app includes
+the CLI at
 `Chromeless.app/Contents/Resources/chromeless-cdp.cjs`. The examples below use the source path.
 
 ## Keeping a session after the browser exits
 
 Session cookies can disappear when you restart an app. Session restore is independent of
 [Minimal browser UI](../README.md#minimal-browser-ui). To enable restore for one app, run this
-command once. Use **More Options → Show App in Finder** to find the actual bundle path
+command once. Use **⋮ → Show App in Finder** to find the actual bundle path
 for the examples below.
 
 ```sh
@@ -68,7 +73,10 @@ operating system restarts, and site-specific sign-in rules can affect the result
 
 ## Connecting Playwright
 
-1. Start the gateway in a terminal, leaving it running:
+If you copied a URL from **All apps**, skip to step 3. To start from the command line,
+use the following steps.
+
+1. If no gateway is running, start one in a terminal and leave it running.
 
    ```sh
    node scripts/chromeless-cdp.cjs serve
@@ -88,25 +96,26 @@ operating system restarts, and site-specific sign-in rules can affect the result
    by an older version, update the app in Chromeless before retrying. If the app is already running
    without debugging, quit it completely and retry. Chromeless does not stop an existing browser.
 
-3. Pass the endpoint to Playwright and use the existing context and page:
+3. After signing in, provide the URL to the client process in `CHROMELESS_CDP_URL`.
+   In a Node.js project with Playwright installed, use the existing context and page.
 
    ```js
    const { chromium } = require('playwright');
 
-   // Obtain this value from `chromeless-cdp.cjs url <app-id>` or the open command.
    const browser = await chromium.connectOverCDP(process.env.CHROMELESS_CDP_URL);
    const context = browser.contexts()[0];
    const page = context.pages()[0];
    console.log(await page.title());
-   await browser.close(); // Disconnects Playwright; does not close the Chromeless browser.
+   await browser.close(); // Disconnect this client and leave the app running.
    ```
 
    Select the intended page by URL when the app has multiple pages. Do not use `browser.newContext()`
    for the handoff: it creates an isolated context with different cookies. `connectOverCDP` is a
    Chromium-only connection and does not offer all guarantees of Playwright's native protocol.
 
-Open more apps in the same way. The gateway uses their app IDs as names and gives each app a
-separate secret URL. Manage enabled apps from another terminal:
+Open more apps in the same way. Each app gets a separate secret URL on the same gateway
+port. To switch accounts, connect to the URL for the other app. Use the ID from `list`
+in place of `<app-id>` below.
 
 ```sh
 node scripts/chromeless-cdp.cjs list

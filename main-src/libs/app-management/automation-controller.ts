@@ -8,6 +8,7 @@ import { getInstalledAppBundlePath, isAppId } from './installation-path';
 type Gateway = { server: { close: () => void }; cleanup: () => void };
 type CdpApi = {
   appMetadata: (appPath: string) => { id: string; name: string };
+  listApps: (state: string) => string[];
   appUrl: (state: string, id: string) => string;
   assertGateway: (state: string) => Promise<void>;
   discover: (profiles: string, id: string) => Promise<unknown>;
@@ -119,6 +120,8 @@ export const createAutomationController = ({
   };
   return {
     status,
+    // Only expose IDs to the library. A registered URL does not imply a connected client.
+    sharedIds: async () => ((await gatewayIsAvailable()) ? api.listApps(config.state) : []),
     setRestore: async (selection: AppSelection, enabled: boolean) => {
       if (typeof enabled !== 'boolean') throw new Error('Invalid session restore setting');
       const { id } = resolveApp(selection);

@@ -9,8 +9,8 @@ import {
 } from '../../../constants/actions';
 import getStaticGlobal from '../../../helpers/get-static-global';
 import validate from '../../../helpers/validate';
-
 import { updateApp } from '../../app-management/actions';
+import { siteIconAction } from '../../site-icon';
 import { buildEditAppSubmission, getEditAppValidationRules } from './save-submission';
 
 export const close = () => ({
@@ -22,81 +22,11 @@ export const open = (form) => ({
   form,
 });
 
-type WebsiteIconLookupResponse = {
-  failed?: boolean;
-  iconUrl?: string;
-};
-
-// to be replaced with invoke (electron 7+)
-// https://electronjs.org/docs/api/ipc-renderer#ipcrendererinvokechannel-args
-export const getWebsiteIconUrlAsync = (url) =>
-  new Promise((resolve, reject) => {
-    try {
-      const id = crypto.randomUUID();
-      window.ipcRenderer.once(id, (e, response: WebsiteIconLookupResponse) => {
-        if (response.failed) {
-          reject(new Error('Website icon lookup failed.'));
-          return;
-        }
-        resolve(response.iconUrl);
-      });
-      window.ipcRenderer.send('request-get-website-icon-url', id, url);
-    } catch (err) {
-      reject(err);
-    }
-  });
-
-let requestCount = 0;
-export const getIconFromInternet = () => (dispatch, getState) => {
-  const {
-    form: { url, urlDisabled, urlError },
-  } = getState().dialogEditApp;
-  if (!url || urlDisabled || urlError) return;
-
-  dispatch({
-    type: DIALOG_EDIT_APP_DOWNLOADING_ICON_UPDATE,
-    downloadingIcon: true,
-  });
-  requestCount += 1;
-
-  getWebsiteIconUrlAsync(url)
-    .then((iconUrl) => {
-      const { form } = getState().dialogEditApp;
-      if (form.url === url) {
-        const changes = { internetIcon: iconUrl || form.internetIcon };
-        dispatch({
-          type: DIALOG_EDIT_APP_FORM_UPDATE,
-          changes,
-        });
-      }
-
-      if (!iconUrl) {
-        return window.remote.dialog.showMessageBox(window.remote.getCurrentWindow(), {
-          message: 'Unable to find a suitable icon from the Internet.',
-          buttons: ['OK'],
-          cancelId: 0,
-          defaultId: 0,
-        });
-      }
-
-      return null;
-    })
-    .catch(() =>
-      window.remote.dialog.showMessageBox(window.remote.getCurrentWindow(), {
-        message: 'Unable to retrieve an icon from the Internet. Please try again.',
-        buttons: ['OK'],
-        cancelId: 0,
-        defaultId: 0,
-      }),
-    )
-    .then(() => {
-      requestCount -= 1;
-      dispatch({
-        type: DIALOG_EDIT_APP_DOWNLOADING_ICON_UPDATE,
-        downloadingIcon: requestCount > 0,
-      });
-    });
-};
+export const getIconFromInternet = siteIconAction(
+  'dialogEditApp',
+  DIALOG_EDIT_APP_DOWNLOADING_ICON_UPDATE,
+  DIALOG_EDIT_APP_FORM_UPDATE,
+);
 
 export const updateForm = (changes) => (dispatch, getState) => {
   const { urlDisabled } = getState().dialogEditApp.form;

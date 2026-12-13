@@ -24,7 +24,8 @@ What actually happened.
 - macOS version:
 - Chromeless version or commit:
 - Browser and version (Google Chrome or Chromium):
+- App type (site app in Standard or Tabbed mode, or browser):
 - Minimal browser UI (on or off):
 
 **Additional context**
-Any other relevant information (screenshots, logs, etc.).
+Include relevant screenshots or logs. Remove account details, cookies and Playwright URLs first.

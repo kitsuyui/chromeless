@@ -41,7 +41,10 @@ describe('createAppCardMenuTemplate', () => {
     const input = createInput({ engine: 'firefox/tabs' });
     const template = createAppCardMenuTemplate(input, createDependencies());
     const labels = template.map((item) => item.label);
+    expect(labels).toContain('Clone to use Google Chrome or Chromium');
     expect(labels).not.toContain('Edit');
+    expect(labels).toContain('Uninstall');
+    expect(labels).not.toContain('Update');
     expect(labels).not.toContain('Show Data Directory in Finder');
     expect(labels).not.toContain('Reinstall (Repair)');
     template.find((item) => item.label === 'Clone')?.click?.();
@@ -70,6 +73,8 @@ describe('createAppCardMenuTemplate', () => {
       'separator',
       "What's New",
       'Powered by Google Chrome (script v1.2.3)',
+      'separator',
+      'Uninstall',
     ]);
 
     template.find((item) => item.label === 'Edit')?.click?.();
@@ -89,13 +94,14 @@ describe('createAppCardMenuTemplate', () => {
     );
   });
 
-  it('switches installed actions between repair and uninstall by outdated state', () => {
+  it('offers update and keeps uninstall in the menu for older launchers', () => {
     const dependencies = createDependencies();
     const input = createInput({ isOutdated: true });
 
     const template = createAppCardMenuTemplate(input, dependencies);
 
-    expect(template.map((item) => item.label).filter(Boolean)).toContain('Uninstall');
+    expect(template.map((item) => item.label)).toContain('Update');
+    expect(template.map((item) => item.label)).toContain('Uninstall');
     expect(template.map((item) => item.label).filter(Boolean)).not.toContain('Reinstall (Repair)');
 
     template.find((item) => item.label === 'Uninstall')?.click?.();
@@ -120,11 +126,7 @@ describe('createAppCardMenuTemplate', () => {
 
     const template = createAppCardMenuTemplate(input, dependencies);
 
-    expect(template.map((item) => item.label ?? item.type)).toEqual([
-      'Clone',
-      'separator',
-      'separator',
-    ]);
+    expect(template.map((item) => item.label ?? item.type)).toEqual(['Clone']);
     template[0].click?.();
     expect(input.onOpenDialogCreateCustomApp).toHaveBeenCalledWith({
       icon: 'icon.png',

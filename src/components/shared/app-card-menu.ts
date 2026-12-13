@@ -96,11 +96,6 @@ export const createAppCardMenuTemplate = (
         }),
     },
     {
-      label: 'Uninstall',
-      visible: status === INSTALLED && isOutdated,
-      click: () => dependencies.requestUninstallApp(engine, id, name),
-    },
-    {
       label: 'Clone',
       click: () =>
         onOpenDialogCreateCustomApp({
@@ -111,8 +106,8 @@ export const createAppCardMenuTemplate = (
         }),
     },
     {
-      label: 'Reinstall (Repair)',
-      visible: status === INSTALLED && supported && !isOutdated,
+      label: isOutdated ? 'Update' : 'Reinstall (Repair)',
+      visible: status === INSTALLED && supported,
       click: () => onUpdateApp(id),
     },
     {
@@ -148,12 +143,23 @@ export const createAppCardMenuTemplate = (
     {
       label: supported
         ? `Powered by ${engineName} (script v${version})`
-        : `Legacy app (${engine}) — clone to use Chrome or Chromium`,
+        : 'Clone to use Google Chrome or Chromium',
       enabled: false,
       visible: Boolean(engine && version),
+    },
+    { type: 'separator' },
+    {
+      label: 'Uninstall',
+      visible: status === INSTALLED,
+      click: () => dependencies.requestUninstallApp(engine, id, name),
     },
   ];
 
   // Electron keeps separators visible even when a hidden section surrounds them.
-  return template.filter((item) => item.visible !== false);
+  const visible = template.filter((item) => item.visible !== false);
+  return visible.filter(
+    (item, index) =>
+      item.type !== 'separator' ||
+      (index > 0 && index < visible.length - 1 && visible[index + 1].type !== 'separator'),
+  );
 };

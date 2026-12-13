@@ -243,10 +243,7 @@ const Preferences = ({
               />
               <Divider />
               <ListItem>
-                <ListItemText
-                  primary="Startup page"
-                  secondary="Startup page is the one that shows when you launch the app."
-                />
+                <ListItemText primary="Startup page" />
                 <PreferenceSelect
                   classes={classes}
                   value={defaultHome}
@@ -256,7 +253,7 @@ const Preferences = ({
                     Browsers
                   </MenuItem>
                   <MenuItem dense value="installed">
-                    Installed
+                    All apps
                   </MenuItem>
                   <MenuItem dense value="preferences">
                     Preferences
@@ -302,7 +299,7 @@ const Preferences = ({
                 }}
               >
                 <ListItemText
-                  primary="Preferred browser engine"
+                  primary="New app defaults"
                   secondary={getEngineName(preferredEngine)}
                 />
                 <ChevronRightIcon color="action" />

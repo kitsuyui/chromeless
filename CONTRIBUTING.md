@@ -28,7 +28,9 @@ See [README.md](README.md) for the full build and development workflow.
 
 ## Reporting Bugs
 
-Use the bug report issue template. Include macOS version, browser engine, and steps to reproduce.
+Use the bug report template. Include your macOS version, the version of Google Chrome
+or Chromium, and steps to reproduce the problem. Remove account details, cookies and
+Playwright URLs from logs and screenshots.
 
 ## Security Vulnerabilities
 

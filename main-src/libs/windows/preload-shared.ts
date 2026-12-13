@@ -29,7 +29,6 @@ type SendChannel =
   | 'request-cancel-update-app'
   | 'request-check-for-updates'
   | 'request-get-installed-apps'
-  | 'request-get-website-icon-url'
   | 'request-install-app'
   | 'request-open-app'
   | 'request-open-in-browser'
@@ -49,7 +48,7 @@ type SyncChannel =
   | 'get-should-use-dark-colors'
   | 'get-system-preference'
   | 'get-system-preferences';
-type InvokeChannel = 'get-related-paths' | 'app-automation';
+type InvokeChannel = 'get-website-icon-url' | 'get-related-paths' | 'app-automation';
 
 type ListenerEntry = {
   listener: IpcListener;
@@ -125,7 +124,10 @@ const exposedIpcRenderer = {
     return true;
   },
   invoke: <T = unknown>(channel: InvokeChannel, ...args: unknown[]) => {
-    ensureAllowed(channel, new Set(['get-related-paths', 'app-automation']));
+    ensureAllowed(
+      channel,
+      new Set(['get-website-icon-url', 'get-related-paths', 'app-automation']),
+    );
     return ipcRenderer.invoke(channel, ...args) as Promise<T>;
   },
   on: (channel: AllowedChannel, listener: IpcListener) => {
@@ -161,7 +163,6 @@ const exposedIpcRenderer = {
         'request-cancel-update-app',
         'request-check-for-updates',
         'request-get-installed-apps',
-        'request-get-website-icon-url',
         'request-install-app',
         'request-open-app',
         'request-open-in-browser',
