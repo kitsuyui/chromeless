@@ -1,13 +1,13 @@
 {
-  "generated_at": "2026-12-12T19:10:26.850Z",
+  "generated_at": "2026-12-13T00:05:20.749Z",
   "repository": "kitsuyui/chromeless",
   "default_branch": "main",
   "publish_branch": "gh-counter-assets",
   "event_name": "push",
   "base_label": "main",
-  "base_reference": "1587ce7eac2b49e081e99e7807ddcb296da77c05",
+  "base_reference": "3010f6baf44f9942029b097cb98d8f31aa7f64d4",
   "head_label": "main",
-  "head_reference": "3010f6baf44f9942029b097cb98d8f31aa7f64d4",
+  "head_reference": "077372699d395ff5283089eceac344d0090f0927",
   "bootstrap_message": null,
   "base_only_paths": [],
   "counters": [
@@ -55,21 +55,15 @@
     {
       "id": "lint-suppression",
       "label": "Lint suppression",
-      "current": 28,
+      "current": 23,
       "base": 28,
-      "delta": 0,
-      "dashboard_current": 28,
+      "delta": -5,
+      "dashboard_current": 23,
       "dashboard_base": 28,
-      "dashboard_delta": 0,
+      "dashboard_delta": -5,
       "commentable": true,
       "touched_files": [],
       "file_deltas": [
-        {
-          "path": "main-src/libs/ipc/listeners.ts",
-          "current": 4,
-          "base": 0,
-          "delta": 4
-        },
         {
           "path": "main-src/libs/updater/index.ts",
           "current": 4,
@@ -78,6 +72,12 @@
         },
         {
           "path": "dist.ts",
+          "current": 3,
+          "base": 0,
+          "delta": 3
+        },
+        {
+          "path": "main-src/libs/ipc/listeners.ts",
           "current": 3,
           "base": 0,
           "delta": 3
@@ -95,18 +95,6 @@
           "delta": 1
         },
         {
-          "path": "src/components/dialogs/dialog-create-custom-app.tsx",
-          "current": 1,
-          "base": 0,
-          "delta": 1
-        },
-        {
-          "path": "src/components/dialogs/dialog-edit-app.tsx",
-          "current": 1,
-          "base": 0,
-          "delta": 1
-        },
-        {
           "path": "src/components/dialogs/dialog-open-source-notices.tsx",
           "current": 1,
           "base": 0,
@@ -114,18 +102,6 @@
         },
         {
           "path": "src/components/dialogs/dialog-set-installation-path.tsx",
-          "current": 1,
-          "base": 0,
-          "delta": 1
-        },
-        {
-          "path": "src/components/pages/browsers/defined-app-bar.tsx",
-          "current": 1,
-          "base": 0,
-          "delta": 1
-        },
-        {
-          "path": "src/components/pages/installed/defined-app-bar.tsx",
           "current": 1,
           "base": 0,
           "delta": 1

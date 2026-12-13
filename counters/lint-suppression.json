@@ -1,7 +1,7 @@
 {
   "id": "lint-suppression",
   "label": "Lint suppression",
-  "count": 28,
+  "count": 23,
   "matches": [
     {
       "path": "dist.ts",
@@ -35,23 +35,18 @@
     },
     {
       "path": "main-src/libs/ipc/listeners.ts",
-      "line": 55,
+      "line": 51,
       "text": ".catch(console.error); // eslint-disable-line"
     },
     {
       "path": "main-src/libs/ipc/listeners.ts",
-      "line": 120,
+      "line": 116,
       "text": ".catch(console.error); // eslint-disable-line"
     },
     {
       "path": "main-src/libs/ipc/listeners.ts",
-      "line": 178,
+      "line": 174,
       "text": ".catch(console.error); // eslint-disable-line"
-    },
-    {
-      "path": "main-src/libs/ipc/listeners.ts",
-      "line": 251,
-      "text": "console.error(err); // eslint-disable-line no-console"
     },
     {
       "path": "main-src/libs/updater/index.ts",
@@ -74,16 +69,6 @@
       "text": ".catch(console.error); // eslint-disable-line"
     },
     {
-      "path": "src/components/dialogs/dialog-create-custom-app.tsx",
-      "line": 4,
-      "text": "/* eslint-disable jsx-a11y/anchor-is-valid */"
-    },
-    {
-      "path": "src/components/dialogs/dialog-edit-app.tsx",
-      "line": 4,
-      "text": "/* eslint-disable jsx-a11y/anchor-is-valid */"
-    },
-    {
       "path": "src/components/dialogs/dialog-open-source-notices.tsx",
       "line": 33,
       "text": "// eslint-disable-next-line no-console"
@@ -94,23 +79,13 @@
       "text": ".then(console.log); // eslint-disable-line"
     },
     {
-      "path": "src/components/pages/browsers/defined-app-bar.tsx",
-      "line": 4,
-      "text": "/* eslint-disable no-constant-condition */"
-    },
-    {
-      "path": "src/components/pages/installed/defined-app-bar.tsx",
-      "line": 4,
-      "text": "/* eslint-disable no-constant-condition */"
-    },
-    {
       "path": "src/components/pages/preferences/defined-app-bar.tsx",
       "line": 4,
       "text": "/* eslint-disable no-constant-condition */"
     },
     {
       "path": "src/components/pages/preferences/index.tsx",
-      "line": 448,
+      "line": 445,
       "text": "}).catch(console.error); // eslint-disable-line"
     },
     {
