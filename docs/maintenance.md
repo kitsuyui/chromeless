@@ -19,8 +19,16 @@ Current quality gates:
 - `bun run typecheck` checks the migrated TypeScript boundaries;
 - `bun run test` runs Vitest with coverage for octocov and the CDP gateway tests with Node.js;
 - `bun audit` checks dependency advisories;
+- `bun run check:electron` starts Electron in Node mode on macOS and checks the binary version
+  against the installed package;
 - `bun run build` verifies the Vite renderer and tsdown Electron bundles;
 - `bun run dist-dev` verifies unsigned macOS development packaging, including the arm64 app output.
+
+Dependabot checks for Electron version updates daily using Bun. GitHub's
+[ecosystem support table](https://docs.github.com/en/code-security/reference/supply-chain-security/supported-ecosystems-and-repositories)
+lists version updates as the supported route for Bun. Renovate handles other dependencies.
+For each Electron update, verify that `package.json` and `bun.lock` agree and that the macOS
+runtime check passes after `bun install --frozen-lockfile`.
 
 Coverage and debt counters are intentionally observational at this stage. They should help identify
 where to add tests and where maintenance comments concentrate, without blocking unrelated cleanup

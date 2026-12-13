@@ -2,7 +2,8 @@ version: 2
 updates:
   - package-ecosystem: bun
     directory: "/"
+    # Bun supports version updates. Check Electron daily for new fixes.
     schedule:
-      interval: weekly
-    # Renovate handles routine upgrades. Keep Dependabot security updates enabled.
-    open-pull-requests-limit: 0
+      interval: daily
+    allow:
+      - dependency-name: electron
