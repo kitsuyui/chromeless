@@ -487,7 +487,6 @@
 - [react-is@19.2.5](https://github.com/facebook/react) - MIT
 - [react-redux@9.2.0](https://github.com/reduxjs/react-redux) - MIT
 - [react-transition-group@4.4.5](https://github.com/reactjs/react-transition-group) - BSD-3-Clause
-- [react-window-infinite-loader@2.0.1](https://github.com/bvaughn/react-window-infinite-loader) - MIT
 - [react-window@2.2.7](https://github.com/bvaughn/react-window) - MIT
 - [react@18.3.1](https://github.com/facebook/react) - MIT
 - [read-binary-file-arch@1.0.6](https://github.com/samuelmaddock/read-binary-file-arch) - MIT
