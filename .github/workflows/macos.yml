@@ -15,11 +15,13 @@ on:
       - 'package.json'
       - 'bun.lock'
       - 'main-src/**'
+      - 'native/**'
       - 'public/**'
       - 'scripts/**'
       - 'src/**'
       - 'tsconfig.json'
       - 'tsdown.config.ts'
+      - 'tsdown.preloads.config.ts'
       - 'vite.config.ts'
 
 permissions:
@@ -44,6 +46,7 @@ jobs:
           bun-version: 1.3.13
       - run: bun install --frozen-lockfile
       - run: bun run check:electron
+      - run: node --test scripts/launcher.test.cjs
       - parallel:
           - run: bun run lint
           - run: bun run typecheck

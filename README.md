@@ -10,7 +10,8 @@
 
 **Chromeless** turns websites into macOS apps using **Google Chrome** or **Chromium**.
 Each app has its own profile, cookies, and site data. Stay signed in to multiple accounts
-on the same site and choose which one to share with an AI agent through Playwright.
+on the same site, [route links to the right account](#route-web-links-on-macos) and
+choose which one to share with an AI agent through Playwright.
 
 The two mail apps below open the same site. Only **Mail · Work** has a Playwright URL.
 
@@ -49,6 +50,67 @@ To change this later, quit the generated app, then choose **⋮ → Edit** in
 Chromeless, toggle **Minimal browser UI**, and click **Save**. Turning it off removes the
 extra launch flags and restores the previous shortcut settings. Session restore and
 Playwright sharing have separate controls.
+
+## Route web links on macOS
+
+Launch the packaged **Chromeless** app. To receive HTTP and HTTPS links from other
+apps, search System Settings for **Default web browser** and choose **Chromeless**.
+Choose another browser there to turn this off. Chromeless never changes the default.
+You can also send a link explicitly without changing it:
+
+```sh
+open -a Chromeless 'https://example.com/work?view=all#today'
+```
+
+![Choosing a profile for GitHub notifications](build-resources/demos/screenshot-chromeless-link-picker.png)
+
+Choose an isolated app or browser by name or ID, or open the link in regular
+Google Chrome. Type to filter, press Enter for a single match, or press Esc to
+cancel. The picker shows the host and path. The destination receives the full
+link, including its query and fragment, in the selected profile. Standard apps
+use an app window and tabbed apps use a tab. Existing apps with an installed
+engine and an intact profile need no rebuild for routing through Chromeless.
+
+Routing never starts Playwright sharing. An agent already connected to a shared
+profile can see tabs opened there. Stop sharing before routing private links to that profile.
+Chromeless queues up to 32 waiting links and alerts you if additional links are dropped.
+
+In **Preferences → Link routing**, enter an exact hostname such as `example.com`,
+a path such as `/work`, and a destination. Choose **Add rule**. Use **Edit** and
+**Save changes** to redirect future links, or **Delete** to remove a rule.
+Restoring preferences clears the rules. You can save up to 250 rules.
+If any stored rule is invalid or duplicated, Chromeless ignores the entire set
+so a broader rule cannot silently redirect a link. Saving a new set replaces it.
+
+- Hostnames are case-insensitive. Use ASCII (Punycode for international domains).
+  A rule covers both web schemes and all ports, excluding subdomains.
+- Paths are case-sensitive. Use the URL-encoded path without a query or fragment.
+  `/work` matches `/work` and `/work/docs`, but skips `/worker`. Use `/` for the whole host.
+  The longest matching path wins. Duplicate host and path pairs are rejected.
+- **Unmatched links** defaults to **Ask each time**. Choose **Google Chrome (regular)**
+  to send other links to Chrome automatically. A rule for a missing app or a replaced
+  profile still prompts for a choice. Edit the rule to confirm its new destination.
+- Links containing credentials or literal whitespace are rejected.
+
+For example, route `github.com/acme` to **GitHub · Work** and
+`github.com/my-user` to **GitHub · Personal**. Keep **Ask each time** for shared
+pages such as `github.com/notifications` where the URL alone cannot identify the account.
+
+![Routing GitHub links by organization and username](build-resources/demos/screenshot-chromeless-link-rules.png)
+
+### Send a link directly to one app
+
+Newly created and updated apps also accept HTTP and HTTPS links from macOS.
+Use **Update all** on older apps to enable direct delivery. An explicit app
+destination bypasses the manager's rules and opens the link in that profile
+instead of opening the configured start page. For example, replace `work` with
+your app ID and adjust the installation folder if needed.
+
+```sh
+open -a "$HOME/Applications/Chromeless Apps/work.app" 'https://github.com/notifications'
+```
+
+Opening an app without a link keeps its usual start page and restore behavior.
 
 ## Hand off a task to an AI agent
 
@@ -92,7 +154,9 @@ session cookies when the app reopens, subject to the site's sign-in rules. See t
 
 ## Development
 
-Use macOS, Node.js 24.11.1 or newer, and Bun 1.3.13.
+Use macOS with the Xcode Command Line Tools, Node.js 24.11.1 or newer, and Bun 1.3.13.
+The build compiles a universal macOS URL handler. Installing a generated app from
+a packaged release does not require a compiler.
 
 ```sh
 git clone https://github.com/kitsuyui/chromeless.git
@@ -101,6 +165,7 @@ bun install
 bun run start
 ```
 
+Use `node --test scripts/launcher.test.cjs` on macOS to check the native URL handler.
 Run `bun run test` for unit and gateway tests, `bun run build` for the renderer and Electron
 bundles, or `bun run dist-dev` for an unsigned macOS build. See the
 [maintenance guide](docs/maintenance.md) for other checks.

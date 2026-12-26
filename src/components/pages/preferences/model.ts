@@ -1,6 +1,7 @@
 /* This Source Code Form is subject to the terms of the Mozilla Public
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
+import type { Rule } from '../../../../main-src/libs/link-routing/rules';
 import type { RootState } from '../../../state';
 import { getInstallingAppsAsList } from '../../../state/app-management/utils';
 
@@ -114,3 +115,10 @@ export const selectPreferencesProps = (state: RootState) => ({
   themeSource: state.preferences.themeSource,
   useHardwareAcceleration: state.preferences.useHardwareAcceleration,
 });
+
+export const findEditingRule = (rules: Rule[], editing: Rule | null) =>
+  editing &&
+  rules.find(
+    (rule) =>
+      rule.host === editing.host && rule.path === editing.path && rule.target === editing.target,
+  );

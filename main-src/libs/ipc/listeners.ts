@@ -1,7 +1,9 @@
 /* This Source Code Form is subject to the terms of the Mozilla Public
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
+
 import { isSupportedEngine } from '../../../src/constants/supported-engines';
+import { canSetGenericPreference } from './preference-access';
 
 const { app, dialog, ipcMain, nativeTheme, shell } = require('electron');
 const { autoUpdater } = require('electron-updater');
@@ -63,6 +65,7 @@ const loadListeners = () => {
   });
 
   ipcMain.on('request-set-preference', (e, name, value) => {
+    if (!canSetGenericPreference(name)) return;
     setPreference(name, value);
   });
 

@@ -3,6 +3,7 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
+import LinkIcon from '@mui/icons-material/Link';
 import MoreHorizIcon from '@mui/icons-material/MoreHoriz';
 import PowerIcon from '@mui/icons-material/Power';
 import RotateLeftIcon from '@mui/icons-material/RotateLeft';
@@ -37,6 +38,7 @@ import { open as openDialogSetPreferredEngine } from '../../../state/dialog-set-
 import { PreferenceSelect, PreferenceSwitchItem } from './controls';
 import DefinedAppBar from './defined-app-bar';
 import { applyInstallationPathPreference, confirmResetPreferences } from './effects';
+import LinkRouting from './link-routing';
 import {
   DEFAULT_ADMIN_INSTALLATION_PATH,
   DEFAULT_USER_INSTALLATION_PATH,
@@ -142,6 +144,7 @@ const Preferences = ({
       Icon: WidgetsIcon,
       ref: useRef(),
     },
+    links: { text: 'Link routing', Icon: LinkIcon, ref: useRef() },
     advanced: {
       text: 'Advanced',
       Icon: PowerIcon,
@@ -280,6 +283,18 @@ const Preferences = ({
                 </PreferenceSelect>
               </ListItem>
             </List>
+          </Paper>
+
+          <Typography
+            variant="subtitle2"
+            color="textPrimary"
+            className={classes.sectionTitle}
+            ref={sections.links.ref}
+          >
+            Link routing
+          </Typography>
+          <Paper elevation={0} className={classes.paper}>
+            <LinkRouting key={installationPath} />
           </Paper>
 
           <Typography
