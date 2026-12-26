@@ -3,7 +3,7 @@
   "productName": "Chromeless",
   "description": "Create isolated macOS apps with Google Chrome or Chromium and share selected profiles with Playwright.",
   "version": "4.6.0",
-  "scriptVersion": "2.16.0",
+  "scriptVersion": "2.17.0",
   "engines": {
     "node": ">=24.11.1"
   },
@@ -16,7 +16,7 @@
     "cdp": "node scripts/chromeless-cdp.cjs",
     "check:electron": "ELECTRON_RUN_AS_NODE=1 electron scripts/check-electron.cjs",
     "test:cdp": "node --test scripts/chromeless-cdp.test.cjs",
-    "bundle": "tsdown --config-loader unrun && tsdown --config tsdown.preloads.config.ts --config-loader unrun",
+    "bundle": "tsdown --config-loader unrun && tsdown --config tsdown.preloads.config.ts --config-loader unrun && node scripts/build-launcher.cjs",
     "format": "biome check --write .",
     "lint": "biome check .",
     "lint-fix": "biome check --write .",

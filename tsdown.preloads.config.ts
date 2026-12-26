@@ -6,7 +6,7 @@ const { defineConfig } = require('tsdown');
 
 // Sandboxed Electron preloads cannot require sibling chunks. Build each one separately.
 module.exports = defineConfig(
-  ['main', 'menubar'].map((mode) => ({
+  ['main', 'menubar', 'picker'].map((mode) => ({
     entry: {
       [`preload-${mode}`]: path.join(
         __dirname,

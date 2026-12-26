@@ -48,7 +48,11 @@ type SyncChannel =
   | 'get-should-use-dark-colors'
   | 'get-system-preference'
   | 'get-system-preferences';
-type InvokeChannel = 'get-website-icon-url' | 'get-related-paths' | 'app-automation';
+type InvokeChannel =
+  | 'link-routing'
+  | 'get-website-icon-url'
+  | 'get-related-paths'
+  | 'app-automation';
 
 type ListenerEntry = {
   listener: IpcListener;
@@ -126,7 +130,7 @@ const exposedIpcRenderer = {
   invoke: <T = unknown>(channel: InvokeChannel, ...args: unknown[]) => {
     ensureAllowed(
       channel,
-      new Set(['get-website-icon-url', 'get-related-paths', 'app-automation']),
+      new Set(['link-routing', 'get-website-icon-url', 'get-related-paths', 'app-automation']),
     );
     return ipcRenderer.invoke(channel, ...args) as Promise<T>;
   },

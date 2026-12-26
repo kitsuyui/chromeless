@@ -60,6 +60,7 @@ const createBuildOptions = (targets) => ({
       'default-app-icons/**/*',
       // Forked Node workers run with Electron's ASAR support disabled.
       'build/*.js',
+      'build/chromeless-launcher',
     ],
     files: [
       'build/**/*',
@@ -79,6 +80,15 @@ const createBuildOptions = (targets) => ({
       buildResources: 'build-resources',
     },
     mac: {
+      extendInfo: {
+        CFBundleURLTypes: [
+          {
+            CFBundleURLName: 'Web URL',
+            CFBundleTypeRole: 'Viewer',
+            CFBundleURLSchemes: ['http', 'https'],
+          },
+        ],
+      },
       category: 'public.app-category.utilities',
       hardenedRuntime: !isDevelopmentBuild,
       gatekeeperAssess: false,

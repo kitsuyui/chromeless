@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'" />
+    <title>Open link</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --accent: light-dark(#087568, #72d8c8);
+        --soft: light-dark(#e5f4f0, #193f3e);
+        --line: light-dark(#dfe4e3, #424b4a);
+        --dim: light-dark(#566560, #aebcb9);
+      }
+      * { box-sizing: border-box }
+      body {
+        margin: 0; height: 100vh; font: 14px -apple-system, system-ui;
+        display: flex; flex-direction: column; color: light-dark(#142522, #fafafa);
+        background: light-dark(#fff, #202524); user-select: none;
+      }
+      header { text-align: center; padding: 12px 0 15px; font-weight: 600; -webkit-app-region: drag }
+      main { margin: 0 20px }
+      h1, p, strong, small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+      h1 { font-size: 20px; margin: 0; letter-spacing: -0.35px; white-space: normal; overflow-wrap: anywhere; max-height: 6em; overflow-y: auto }
+      p, small { margin: 4px 0 0; font-size: 12px; color: var(--dim) }
+      #path { direction: ltr; user-select: text; min-height: 15px }
+      #status { margin: 13px 0 8px; font-weight: 500; color: var(--accent) }
+      input, button { font: inherit; border: 0; color: inherit }
+      input { width: 100%; border-radius: 8px; padding: 8px 10px; background: light-dark(#f0f3f3, #303736); font-size: 13px }
+      :focus-visible { outline: 2px solid var(--accent); outline-offset: -2px }
+      button { cursor: pointer; background: transparent; border-radius: 9px }
+      #choices { flex: 1; margin: 8px 10px; min-height: 0; overflow-y: auto; overscroll-behavior: contain }
+      #choices button { width: 100%; display: flex; height: 58px; gap: 12px; align-items: center; text-align: left; padding: 6px 11px }
+      #choices button:hover, button:focus-visible { background: var(--soft) }
+      #choices button::after { content: '›'; margin-left: auto; font-size: 21px; color: var(--dim) }
+      #choices b { display: grid; place-items: center; flex: 0 0 35px; height: 35px; border-radius: 10px; background: var(--soft); color: var(--accent); font-size: 13px }
+      #choices b[data-color="1"] { background: light-dark(#e8edff, #283257); color: light-dark(#334c9d, #bdcaff) }
+      #choices b[data-color="2"] { background: light-dark(#ffeedc, #54361c); color: light-dark(#975207, #ffc587) }
+      #choices span { min-width: 0 }
+      #choices p { margin: 14px }
+      footer { display: flex; align-items: center; justify-content: space-between; border-top: 1px solid var(--line); padding: 10px 20px; font-size: 12px; color: var(--dim) }
+      #cancel { padding: 6px 16px; border: 1px solid var(--line); color: inherit }
+      #cancel:hover { background: var(--soft) }
+    </style>
+  </head>
+  <body>
+    <header>Open link</header>
+    <main>
+      <h1></h1>
+      <p id="path"></p>
+      <p id="status"></p>
+      <input type="search" aria-label="Filter destinations" placeholder="Search apps and browsers" autocomplete="off" />
+    </main>
+    <div id="choices" role="group" aria-label="Destinations"></div>
+    <footer>Manage rules in Preferences <button type="button" id="cancel">Cancel</button></footer>
+  </body>
+</html>

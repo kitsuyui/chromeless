@@ -1,8 +1,10 @@
 /* This Source Code Form is subject to the terms of the Mozilla Public
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
+
 import path from 'node:path';
 import { isSupportedEngine } from '../../../src/constants/supported-engines';
+import { normalizeRules } from '../link-routing/rules';
 
 export const PREFERENCES_SCOPE = '2018';
 export const DEFAULT_ADMIN_INSTALLATION_PATH = '/Applications/Chromeless Apps';
@@ -21,6 +23,7 @@ export const createDefaultPreferences = ({
   attachToMenubar: false,
   defaultHome: 'installed',
   installationPath: getDefaultInstallationPath(),
+  linkRules: [],
   preferredEngine: 'chrome',
   requireAdmin: false,
   sortInstalledAppBy: 'last-updated',
@@ -36,6 +39,8 @@ export const mergePreferences = (
   if ('preferredEngine' in preferences && !isSupportedEngine(preferences.preferredEngine)) {
     preferences.preferredEngine = 'chrome';
   }
+  if ('linkRules' in preferences)
+    preferences.linkRules = normalizeRules(preferences.linkRules) ?? [];
   return preferences;
 };
 

@@ -50,6 +50,18 @@ it.each([
       expect(result.status).toBe(0);
       return result.stdout.split('\n');
     };
+    const external = "HTTPS://mail.example/a?x=$(echo)&y=';#top";
+    expect(run([external]).slice(useTabs ? -3 : -2)).toEqual(
+      useTabs ? ['--', external, ''] : [`--app=${external}`, ''],
+    );
+    expect(run([external])).not.toContain(useTabs ? url : `--app=${url}`);
+    fs.symlinkSync(directory, path.join(profile, 'Default'));
+    const rejected = spawnSync('sh', [launcher, external], {
+      env: { ...process.env, HOME: directory, PATH: `${bin}:${process.env.PATH}` },
+    });
+    expect(rejected.status).toBe(1);
+    expect(rejected.stdout.length).toBe(0);
+    fs.unlinkSync(path.join(profile, 'Default'));
     const args = run(['--remote-debugging-port=0']);
     expect(args).toContain('--remote-debugging-port=0');
     expect(args).toContain(useTabs ? url : `--app=${url}`);

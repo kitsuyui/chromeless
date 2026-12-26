@@ -30,7 +30,7 @@ const get = () => {
   return win;
 };
 
-const createAsync = () =>
+const createAsync = (background = false) =>
   new Promise<void>((resolve) => {
     attachToMenubar = getPreference('attachToMenubar');
 
@@ -187,7 +187,7 @@ const createAsync = () =>
     // wasOpenedAsHidden is only available on macOS
     const { wasOpenedAsHidden } = app.getLoginItemSettings();
     win.once('ready-to-show', () => {
-      if (!wasOpenedAsHidden) {
+      if (!wasOpenedAsHidden && !background) {
         win.show();
       }
     });

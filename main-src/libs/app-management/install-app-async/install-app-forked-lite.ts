@@ -192,13 +192,34 @@ Promise.resolve()
           .then(() => fsExtra.chmod(execFilePath, '755'));
       })
       .then(() => {
+        const executable = path.join(contentsPath, 'MacOS', 'chromeless-launcher');
+        return fsExtra.copy(path.join(__dirname, 'chromeless-launcher'), executable);
+      })
+      .then(() => {
         const infoPlistPath = path.join(contentsPath, 'Info.plist');
         const infoPlistContent = `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
 <key>CFBundleExecutable</key>
-<string>chromeless_root_app</string>
+<string>chromeless-launcher</string>
+<key>CFBundlePackageType</key>
+<string>APPL</string>
+<key>CFBundleName</key>
+<string>${name.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')}</string>
+<key>CFBundleURLTypes</key>
+<array>
+  <dict>
+    <key>CFBundleURLName</key>
+    <string>Web links</string>
+    <key>CFBundleTypeRole</key>
+    <string>Viewer</string>
+    <key>LSHandlerRank</key>
+    <string>Alternate</string>
+    <key>CFBundleURLSchemes</key>
+    <array><string>http</string><string>https</string></array>
+  </dict>
+</array>
 <key>CFBundleIconFile</key>
 <string>icon.icns</string>
 <key>CFBundleIdentifier</key>

@@ -32,6 +32,10 @@ const gotTheLock = app.requestSingleInstanceLock();
 if (!gotTheLock) {
   app.quit();
 } else {
+  const { router } = require('./libs/link-routing');
+  const { registerLinkEvents } = require('./libs/link-routing/events');
+  registerLinkEvents(app, router, process.argv);
+
   // make sure "Settings" file exists
   // if not, ignore this chunk of code
   // as using electron-settings before app.on('ready') and "Settings" is created
@@ -62,7 +66,7 @@ if (!gotTheLock) {
 
     nativeTheme.themeSource = themeSource;
 
-    mainWindow.createAsync().then(() => {
+    mainWindow.createAsync(router.hasPending()).then(() => {
       // trigger whenFullyReady
       ipcMain.emit('truly-ready');
 
@@ -73,6 +77,7 @@ if (!gotTheLock) {
     });
 
     createMenu();
+    void router.start();
 
     nativeTheme.addListener('updated', () => {
       sendToAllWindows('native-theme-updated');
@@ -86,10 +91,13 @@ if (!gotTheLock) {
   });
 
   app.on('activate', () => {
-    app.whenReady().then(() => mainWindow.show());
+    app.whenReady().then(() => {
+      if (!router.hasPending()) mainWindow.show();
+    });
   });
 
   app.on('second-instance', () => {
+    if (router.hasPending()) return;
     const win = mainWindow.get();
     if (win != null) {
       if (win.isMinimized()) win.restore();

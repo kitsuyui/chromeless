@@ -8,6 +8,7 @@ import type { RootState } from '../../../state';
 import {
   DEFAULT_ADMIN_INSTALLATION_PATH,
   DEFAULT_USER_INSTALLATION_PATH,
+  findEditingRule,
   formatBytes,
   getInstallationPathLabel,
   getUpdaterDesc,
@@ -129,4 +130,12 @@ describe('preferences model', () => {
       useHardwareAcceleration: true,
     });
   });
+});
+
+it('keeps edits across a refresh but refuses to overwrite a changed or deleted rule', () => {
+  const editing = { host: 'example.com', path: '/work', target: 'chrome' };
+  const refreshed = { ...editing };
+  expect(findEditingRule([refreshed], editing)).toBe(refreshed);
+  expect(findEditingRule([{ ...editing, target: 'app:mail:1:2' }], editing)).toBeUndefined();
+  expect(findEditingRule([], editing)).toBeUndefined();
 });

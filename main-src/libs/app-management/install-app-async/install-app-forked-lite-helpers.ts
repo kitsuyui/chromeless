@@ -72,10 +72,10 @@ type ExecFileContentInput = {
 };
 
 // Feature switches are local to the launched process, never the system browser.
-const minimalFlags = [
+export const minimalFlags = [
   '--no-default-browser-check',
   '--disable-features=LensOverlay,LensStandalone,LensOverlayOmniboxEntryPoint,WhatsNew',
-].join(' ');
+];
 
 export const getExecFileContent = ({
   appFolderName,
@@ -98,6 +98,17 @@ cd "$(dirname "$0")/../Resources" || exit 1
 profile="$HOME/Library/Application Support/Chromeless/ChromiumProfiles"/${quoteShellArg(id)}
 marker="$profile/.chromeless-restore-session"
 
+external=false
+if [ "$#" -eq 1 ]; then
+  case "$1" in
+    [Hh][Tt][Tt][Pp][Ss]://*|[Hh][Tt][Tt][Pp]://*)
+      [ -d "$profile" ] && [ ! -L "$profile" ] || exit 1
+      [ ! -L "$profile/Default" ] && [ ! -L "$profile/Local State" ] || exit 1
+      external=true
+      ${useTabs ? 'set -- -- "$1"' : 'set -- "--app=$1"'}
+      ;;
+  esac
+fi
 restore=false
 for arg in "$@"; do
   if [ "$arg" = '--restore-last-session' ]; then restore=true; fi
@@ -106,7 +117,10 @@ if [ "$restore" = false ] && [ -f "$marker" ] && [ ! -L "$marker" ]; then
   set -- --restore-last-session "$@"
   restore=true
 fi
-${startPage}
-exec open -n "$PWD"/${quoteShellArg(appFolderName)} --args --no-first-run ${minimal ? minimalFlags : ''} --user-data-dir="$profile" "$@"
+if [ "$external" = false ]; then
+  :
+  ${startPage}
+fi
+exec open -n "$PWD"/${quoteShellArg(appFolderName)} --args --no-first-run ${minimal ? minimalFlags.join(' ') : ''} --user-data-dir="$profile" "$@"
 `;
 };
