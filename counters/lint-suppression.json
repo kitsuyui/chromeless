@@ -15,7 +15,7 @@
     },
     {
       "path": "dist.ts",
-      "line": 109,
+      "line": 119,
       "text": "// eslint-disable-next-line no-console"
     },
     {
@@ -35,17 +35,17 @@
     },
     {
       "path": "main-src/libs/ipc/listeners.ts",
-      "line": 51,
+      "line": 53,
       "text": ".catch(console.error); // eslint-disable-line"
     },
     {
       "path": "main-src/libs/ipc/listeners.ts",
-      "line": 116,
+      "line": 119,
       "text": ".catch(console.error); // eslint-disable-line"
     },
     {
       "path": "main-src/libs/ipc/listeners.ts",
-      "line": 174,
+      "line": 177,
       "text": ".catch(console.error); // eslint-disable-line"
     },
     {
@@ -85,7 +85,7 @@
     },
     {
       "path": "src/components/pages/preferences/index.tsx",
-      "line": 445,
+      "line": 460,
       "text": "}).catch(console.error); // eslint-disable-line"
     },
     {
